@@ -244,3 +244,18 @@ The results panel offers existing answer-edit destinations. Requirements change 
 edits and saves; Save invokes the existing engine once. Cancellation preserves the original result.
 Catalogue limitations and unsupported checks never become user-answer recovery actions. The model,
 ordering, edit flow and safeguards are documented in [blocked-result-recovery.md](blocked-result-recovery.md).
+
+## v1.3 comparison summary projection
+
+The optional Key differences view consumes the existing top-three comparison candidates, catalogue
+facts and engine ranking annotations. It does not change this algorithm or rules 2.1.0. Facts retain
+fixed presentation order and source support; monetary differences require compatible currency,
+market and identical recorded snapshot/source dates. Specification differences do not independently
+explain ranking or establish performance/value claims.
+
+Ordering explanations retain each candidate's existing same-group leader reference, including a
+third candidate compared directly with the leader. Separate primary/stretch groups never acquire a
+combined rank. Stable-ID ties are neutral; existing close-ranking qualification is limited to its
+original leading pair. Alternatives retain their first compromise and any supported assessed component
+advantage. No score, confidence, classification, eligibility, need or hypothetical result is calculated.
+The full comparison table remains available. See [comparison-summary.md](comparison-summary.md).

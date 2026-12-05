@@ -6,6 +6,7 @@ import { recommendMacBooks } from "../js/recommendation-engine.js";
 import {
   buildAnswerReview,
   buildComparisonRows,
+  createComparisonContent,
   createResultCard,
   createRecommendationRecoveryPanel,
   formatRankingExplanation,
@@ -25,6 +26,7 @@ import { buildRecommendationInsightPresentation } from "../js/recommendation-ins
 import { insightAnswers } from "./fixtures/recommendation-insight-scenarios.js";
 import { buildRecommendationRecovery } from "../js/recommendation-recovery.js";
 import { recoveryAnswers } from "./fixtures/recommendation-recovery-scenarios.js";
+import { comparisonScenario } from "./fixtures/comparison-summary-scenarios.js";
 
 test("answer review exposes five compact grouped summaries with targeted edit actions", () => {
   const groups = buildAnswerReview(everydayPortableAnswers);
@@ -389,4 +391,145 @@ test("rejected recovery evidence preserves the original terminal context and gen
   assert.ok(!tree.some((node) => hasClass(node, "recovery-edit-button")));
   assert.ok(!tree.some((node) => hasClass(node, "recovery-requirement")));
   assert.equal(surfaces.get("#results-title").focused, true);
+});
+
+function recordedComparison(id = "three", change = () => {}) {
+  const input = structuredClone(comparisonScenario(id));
+  change(input);
+  let content;
+  withRecordedDocument({ createElement: (tag) => new RecordedElement(tag),
+    createTextNode: (text) => new RecordedElement("#text", text) }, () => {
+    content = createComparisonContent(input.output, input.candidates, input.catalogue);
+  });
+  return { ...input, content, tree: content.flatMap(descendants) };
+}
+
+test("comparison summary precedes the unchanged table with semantic headings and separate facts/assessments", () => {
+  const { content, tree } = recordedComparison();
+  assert.equal(content.length, 2);
+  assert.equal(content[0].tagName, "section");
+  assert.equal(content[0].attributes["aria-labelledby"], content[0].children[0].id);
+  assert.equal(content[0].children[0].tagName, "h3");
+  assert.equal(content[0].children[0].textContent, "Key differences");
+  for (const heading of ["Compared configurations", "Verified catalogue differences", "Shared recorded facts", "Northstar assessments", "Sources and recorded dates"]) {
+    assert.ok(tree.some((node) => node.tagName === "h4" && node.textContent === heading));
+  }
+  assert.ok(hasClass(content[1], "comparison-table-wrap"));
+  assert.ok(!tree.some((node) => node.attributes["aria-live"]));
+  const ids = tree.filter(({ id }) => id).map(({ id }) => id);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test("summary configurations agree with table columns and existing group/classification labels", () => {
+  const { content, candidates, catalogue } = recordedComparison("mixed");
+  for (const [index, candidate] of candidates.entries()) {
+    const product = catalogue.products.find(({ id }) => id === candidate.productId);
+    const summaryItem = descendants(content[0]).find((node) => node.tagName === "li" && node.dataset.optionId === `option-${index + 1}`);
+    assert.ok(summaryItem.textContent.includes(product.displayName));
+    assert.ok(summaryItem.textContent.includes(product.configurationName));
+    assert.ok(summaryItem.textContent.includes(getMatchTypeDetails(candidate.matchType).label));
+    assert.ok(summaryItem.textContent.includes(candidate.resultGroup === "primary" ? "Ranked recommendations" : "Stretch-budget alternatives"));
+    const header = descendants(content[1]).filter((node) => node.tagName === "th" && node.scope === "col")[index + 1];
+    assert.ok(header.textContent.includes(product.displayName));
+    assert.ok(header.textContent.includes(product.configurationName));
+    assert.equal(header.children[0].textContent, `Recommendation ${index + 1}`);
+  }
+  assert.match(content[0].textContent, /not a combined ranking/);
+});
+
+test("all existing comparison rows, column headers, caption and scoped scroll region remain intact", () => {
+  const { content, candidates, catalogue } = recordedComparison();
+  const wrapper = content[1];
+  const tree = descendants(wrapper);
+  const existing = buildComparisonRows(candidates, catalogue);
+  assert.equal(wrapper.tabIndex, 0);
+  assert.equal(wrapper.attributes.role, "region");
+  assert.equal(wrapper.attributes["aria-label"], "Scrollable recommendation comparison");
+  assert.equal(tree.find((node) => node.tagName === "caption").textContent, "Top 3 recommendation comparison");
+  assert.deepEqual(tree.filter((node) => node.tagName === "td").map(({ textContent }) => textContent),
+    existing.groups.flatMap(({ rows }) => rows.flatMap(({ values }) => values)));
+  assert.deepEqual(tree.filter((node) => node.tagName === "th" && node.scope === "row").map(({ textContent }) => textContent),
+    existing.groups.flatMap(({ rows }) => rows.map(({ label }) => label)));
+});
+
+test("comparison sources use native closed details, descriptive links and recorded dates", () => {
+  const { content } = recordedComparison("two");
+  const tree = descendants(content[0]);
+  const details = tree.find((node) => node.tagName === "details");
+  assert.equal(details.children[0].tagName, "summary");
+  assert.equal(details.children[0].textContent, "Catalogue sources and dates");
+  assert.equal(details.attributes.open, undefined);
+  for (const link of tree.filter((node) => node.tagName === "a")) {
+    assert.match(link.textContent, /^Apple .* source for Option [12]: MacBook/);
+    assert.match(link.href, /^https:\/\/(www\.apple\.com|support\.apple\.com)\//);
+    assert.match(link.attributes["aria-label"], /opens in a new tab/);
+  }
+  assert.match(content[0].textContent, /Recorded verification: 31 July 2026/);
+  assert.match(content[0].textContent, /recorded catalogue snapshots, not live checks/);
+});
+
+test("summary avoids a second Decision Brief and unsupported facts remain unavailable", () => {
+  const { content } = recordedComparison("three", ({ catalogue, candidates }) => {
+    const product = catalogue.products.find(({ id }) => id === candidates[0].productId);
+    product.sources.forEach((source) => { source.supportsFields = source.supportsFields.filter((path) => path !== "facts.weightKg"); });
+  });
+  const summary = content[0];
+  assert.doesNotMatch(summary.textContent, /Why this fits|Answers and evidence|Northstar confidence:/);
+  const weight = descendants(summary).find((node) => node.dataset.factCode === "weight");
+  assert.match(weight.textContent, /Option 1: Not available with supporting catalogue evidence/);
+  assert.doesNotMatch(weight.textContent, /Option 1: 0|null|undefined/);
+});
+
+test("summary construction failure preserves the existing full comparison table", () => {
+  for (const change of [
+    ({ output }) => { output.catalogue.verifiedOn = "2000-01-01"; },
+    ({ catalogue, candidates }) => { catalogue.products.find(({ id }) => id === candidates[0].productId).sources[1].url = "https://example.com/"; },
+    ({ catalogue, candidates }) => { catalogue.products.find(({ id }) => id === candidates[0].productId).sources[1].supportsFields.push({ callerOwned: true }); },
+    ({ catalogue, candidates }) => {
+      const source = catalogue.products.find(({ id }) => id === candidates[0].productId).sources[2];
+      source.url = new URL(source.url);
+    },
+  ]) {
+    const { content, tree } = recordedComparison("two", change);
+    assert.equal(content.length, 1);
+    assert.ok(hasClass(content[0], "comparison-table-wrap"));
+    assert.ok(tree.some((node) => node.tagName === "table"));
+    assert.ok(!tree.some((node) => hasClass(node, "comparison-summary")));
+  }
+});
+
+test("unsafe currency or identity evidence preserves the original complete comparison table", () => {
+  const baseline = comparisonScenario("two");
+  const expected = buildComparisonRows(baseline.candidates, baseline.catalogue).groups
+    .flatMap(({ rows }) => rows.flatMap(({ values }) => values));
+  for (const field of ["currency", "id"]) {
+    const { content } = recordedComparison("two", ({ catalogue, candidates, output }) => {
+      const product = catalogue.products.find(({ id }) => id === candidates[0].productId);
+      product[field] = new String(product[field]);
+      if (field === "id") candidates[0].productId = output.matches[0].productId = product.id;
+    });
+    const table = content.find((node) => hasClass(node, "comparison-table-wrap"));
+    assert.ok(table);
+    assert.deepEqual(descendants(table).filter(({ tagName }) => tagName === "td")
+      .map(({ textContent }) => textContent), expected);
+    if (field === "currency") {
+      assert.ok(hasClass(content[0], "comparison-summary"));
+      const price = descendants(content[0]).find((node) => node.dataset.factCode === "price");
+      assert.match(price.textContent, /Option 1: Not available with supporting catalogue evidence/);
+      assert.match(price.textContent, /Option 2: £1,999\.00/);
+      assert.doesNotMatch(price.textContent, /£2,499|£500|more than|less than/);
+    } else assert.equal(content.length, 1);
+  }
+});
+
+test("optional summary rendering failure leaves the completed table available", () => {
+  const input = comparisonScenario("two");
+  withRecordedDocument({ createElement: (tag) => {
+    if (tag === "section") throw new TypeError("Synthetic summary rendering failure");
+    return new RecordedElement(tag);
+  } }, () => {
+    const content = createComparisonContent(input.output, input.candidates, input.catalogue);
+    assert.equal(content.length, 1);
+    assert.ok(descendants(content[0]).some((node) => node.tagName === "table"));
+  });
 });

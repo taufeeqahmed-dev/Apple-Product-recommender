@@ -368,12 +368,17 @@ test("classifications, confidence and comparison remain accessible and responsiv
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Close comparison", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
+  const catalogueSummary = dialog.locator(".comparison-summary-sources > summary");
+  await expect(catalogueSummary).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(scrollRegion).toBeFocused();
   if (testInfo.project.name !== "desktop") {
     const before = await scrollRegion.evaluate((element) => element.scrollLeft);
     await page.keyboard.press("ArrowRight");
     await expect.poll(() => scrollRegion.evaluate((element) => element.scrollLeft)).toBeGreaterThan(before);
   }
+  await page.keyboard.press("Shift+Tab");
+  await expect(catalogueSummary).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Enter");
   await expect(dialog).toBeHidden();

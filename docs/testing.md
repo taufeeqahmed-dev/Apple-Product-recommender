@@ -1,5 +1,112 @@
 # Northstar testing and verification report
 
+## v1.3 concise comparison summary verification
+
+Verification completed: 20 October 2026
+
+Developed on `feature/comparison-summary-v1.3` from synchronized `main` at `44ec4d1`, after merged
+PR #10. The approved [Key differences implementation](comparison-summary.md) adds an optional pure
+comparison presentation and a single-column summary above the existing full table.
+
+The initial comparison checkpoint passed 25 helper tests and 309 Node tests. Source-isolation
+hardening then passed 32 helper tests, 28 results UI tests and 316 Node tests. The table below records
+verification after the currency/identity primitive-boundary correction; the earlier test/fixture
+history and manual limitations remain preserved below.
+
+| Check | Result |
+| --- | --- |
+| Focused comparison-summary helper tests | 41 passed, 0 failed |
+| Results UI suite | 29 passed, including 8 new comparison tests |
+| Complete `node --test` suite | 326 passed, 0 failed, 0 skipped, 0 cancelled |
+| JavaScript syntax checks | 53 JavaScript files passed, 0 failed |
+| Focused desktop comparison browser suite | 16 passed |
+| New comparison browser coverage in complete run | 16 cases × 3 viewport projects = 48 passed |
+| Complete desktop 1440×900 | 54 passed |
+| Complete tablet 768×1024 | 54 passed |
+| Complete mobile 390×844 | 54 passed |
+| Complete Playwright suite | 162 passed, 0 failed, no retries |
+| Additional malformed currency/ID browser probes | 2 passed at 320×844 |
+| `git diff --check` | Passed |
+
+Pure-helper coverage checks deterministic field/candidate/source ordering, detached deep immutability,
+unchanged mutable inputs, two/three/single configurations, terminal outcomes, exact field source
+coverage, recorded dates, minor-unit price differences and incompatible price contexts. It covers
+missing evidence, supported equalities, mixed groups, third-candidate references to the group leader,
+close rankings with High confidence, engine-generated stable-ID and compromise/price ties, a real
+budget-adjustment case with a negative raw-fit gap, rare annotation contracts and conservative failures.
+Synthetic catalogue/annotation fixtures are explicitly labelled tests, not production fact changes.
+
+The source-isolation review reproductions confirmed that a mixed coverage array retained and froze a
+caller-owned object, while an accepted mutable URL object could alter the returned summary. Before
+the correction, three new helper regressions failed with missing expected rejection; the corrected
+helper rejects malformed coverage and non-string URLs through the existing optional-summary boundary.
+Seven added helper tests cover malformed/missing source fields, mixed/sparse coverage, URL objects,
+unchanged and unfrozen caller inputs, detached immutable references, mutation after construction and
+original source ordering/provenance. All eight existing valid scenario models are byte-for-byte
+unchanged. The existing results UI fallback test now also covers both reported malformed-source cases.
+
+The subsequent primitive-boundary audit reproduced boxed currency retention and freezing of its
+caller-owned nested data. It also found the equivalent case where one boxed product ID was shared
+across the candidate, engine match and catalogue record. Two primitive-string guards correct these
+cases without coercion or upstream changes. Invalid currency omits unsafe price evidence; invalid
+identity uses the existing optional-summary failure path.
+
+Nine added helper tests check boxed/custom/non-string currencies, zero custom string conversions,
+unchanged input property descriptors, unfrozen caller objects, disjoint input/output references,
+post-construction mutation, valid GBP presentation and related primitive boundaries. Five of these
+regressions failed before the guards were added; all 41 helper tests pass afterward. The audit also
+checks market, amounts, dates, source coverage/URLs, configuration labels, group/classification/rank
+identities, ranking text and optional facts. No other primitive-retention gap was found. All eight
+valid scenario models again remain byte-for-byte unchanged.
+
+One additional results UI test verifies unchanged full-table cells for both unsafe currency and ID
+fixtures. Two automated browser probes inject these malformed inputs at the optional helper boundary
+and confirm omission, unchanged table/results/Decision Brief, native Tab navigation/Escape focus restoration
+and no console or page errors. No browser spec or production renderer changes were needed.
+
+Recorded-DOM tests verify summary-before-table placement, H3/nested heading structure, distinct
+fact/assessment labels, matching configuration/group/classification identities, unchanged table
+cells/headers/caption, named keyboard-scroll region, native closed source disclosure, descriptive
+links/dates, no duplicate IDs/live regions, missing facts and construction/rendering fallback.
+
+Browser journeys verify two/three options, primary/stretch boundaries including one primary plus
+two stretch alternatives, stretch-only and stretch-classified primary results, close rankings and
+complete ties. They cover single-result behavior, existing Decision Brief preservation, Cancel,
+saved-edit recalculation, local restoration, shared adoption and unchanged saved bytes/shared fragments
+while opening/closing comparison. Optional helper failure leaves the existing table and results usable.
+New journeys assert no console or uncaught page errors. Existing recovery, cancellation, adaptive
+reconciliation, persistence, sharing and GitHub Pages subpath journeys also pass.
+
+These are local automated headless Microsoft Edge checks with desktop/tablet/mobile viewport
+emulation. The source disclosure keyboard case also runs at 320×844 with reduced motion emulated:
+Tab/Enter opening, source-link reachability when open, Tab skipping hidden links after closing,
+reopening, Escape/Close return focus, visible focus, unique IDs and at least 44×44 CSS px new targets
+pass. The pre-existing comparison keyboard journey includes the new source summary in its Tab order
+and retains scoped table scrolling. No summary live region or custom focus trap was added.
+
+Automated layout checks and separately captured screenshots were inspected at 1440×900, 768×1024,
+390×844 and 320×844. Configuration/assessment text wraps in one column; page, dialog and summary
+show no horizontal overflow. The detailed table retains horizontal scrolling at tablet/mobile/320px
+and fits the tested desktop viewport. Long configuration/source labels are covered by browser fixtures.
+Screenshot inspection is visual evidence from an emulated browser, not a physical-device check.
+
+An initial sandboxed browser launch stalled before test execution and was terminated; browser checks
+then ran with the local server/Edge permitted. During test authoring, one desktop pass reported four
+failed checks: an assumed first budget compromise, focus-style inspection of an unfocused control,
+a Save fixture that correctly became budget-limited, and an artificial unbroken catalogue name causing
+overflow in existing result cards outside the summary. Test expectations/fixtures were corrected;
+the unbroken name wrapped inside the new summary, and no existing card behavior was changed. The
+subsequent focused desktop run and complete suite above passed without retries. No reproducible
+production defect or full-suite failure remains from those checks.
+
+Actual 200% browser zoom, physical iPhone/Safari, VoiceOver, Narrator and other previously documented
+manual/device checks remain outstanding. No production deployment, CI run, new Apple verification or
+release verification is claimed by this local implementation checkpoint.
+
+The engine, rules 2.1.0, catalogue, insight/Decision Brief contracts, recovery, PR #9 cancellation,
+questionnaire schema 3, state schema 1, URL transport 1, persistence/share formats and application
+version 1.2.0 are unchanged. No comparison metadata is serialized or persisted.
+
 ## v1.3 blocked-result recovery verification
 
 Date: 18 October 2026
