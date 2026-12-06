@@ -49,6 +49,7 @@ engine to results rendering only. They do not flow into serialization, browser s
 | Recommendation engine | `js/recommendation-engine.js` | Pure deterministic filtering, scoring, classification and explanation |
 | Terminal recovery | `js/recommendation-recovery.js` | Pure projection of existing blocker evidence into deliberate answer-edit routes |
 | Results | `js/results.js` | Recommendation cards, answer review, editing and comparison |
+| Comparison summary | `js/comparison-summary-presentation.js` | Pure optional presentation of existing comparison facts and same-group annotations |
 | Share UI | `js/results-share.js` | Complete-state eligibility, existing exporter use, Clipboard API and manual fallback |
 | Application orchestration | `js/app.js` | Connect startup, state, persistence, calculation, results and sharing |
 
@@ -149,3 +150,18 @@ exists. Reload/resume and shared adoption reconstruct recovery from newly calcul
 Optional recovery construction/rendering failures retain the prior terminal explanation and answer
 review. `ok`, invalid input and invalid catalogue results keep their existing behaviour. The full
 contract, mapping and ordering are in [blocked-result-recovery.md](blocked-result-recovery.md).
+
+## v1.3 concise comparison summary
+
+The existing comparison selection and current engine output flow through
+`buildComparisonSummary({ output, candidates, catalogue })` when the dialog opens. This pure,
+deterministic helper returns detached, deeply frozen identities, sourced factual differences/shared
+facts and existing same-group assessments. It never invokes the engine or reads editing/storage/URL
+state. `app.js` orchestration and the recommendation-insights contract are unchanged.
+
+`results.js` renders Key differences above the established full table. Candidate selection, table
+values/headers/caption, dialog controls and opening/closing focus behavior remain intact. Summary
+construction/rendering is optional; the full table is built outside that failure boundary and retained
+on failure. Results refresh supplies a new comparison opener/current calculation, and restore/shared
+adoption reconstructs the view without persisting summary data. The published release and application
+version remain v1.2.0. See [comparison-summary.md](comparison-summary.md) for the contract and safeguards.

@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 18 October 2026
+Last updated: 20 October 2026
 
 ## Project goal
 
@@ -131,6 +131,35 @@ desktop, tablet and mobile projects; diff/whitespace checks pass.
 Automated 320px keyboard, focus, target-size and overflow checks and
 the earlier desktop/320px screenshot inspection pass. Actual 200% zoom, VoiceOver, Narrator and physical
 iPhone/Safari verification remain outstanding; no new production or release verification is claimed.
+
+## v1.3 concise comparison summary
+
+The approved Key differences phase adds an optional single-column summary above the existing full
+comparison table. It was developed on `feature/comparison-summary-v1.3` from synchronized `main` at
+`44ec4d1` after merged PR #10. A separate pure helper returns deterministic, detached and deeply frozen
+configuration identities, sourced differences/shared facts, existing same-group ordering explanations,
+first compromises and supported component advantages.
+
+Candidate selection/order, full table values/headers/caption and dialog controls remain intact.
+Display option numbers are explicitly separate from group rank. Recorded prices retain their dates;
+monetary differences require matching currency, market and snapshot/source dates. Stable-ID ties are
+neutral and close-ranking wording applies only to the original leading pair. Missing optional facts
+and unsupported annotations are omitted; optional summary failure preserves the detailed table.
+Source fields require primitive strings, including every coverage entry; malformed objects are
+rejected without retaining or freezing caller-owned references.
+
+The native source disclosure, visible keyboard focus and single-column wrapping extend comparison
+without changing the Decision Brief, recovery, cancellation implementation, recommendation engine,
+rules, catalogue, schemas, persistence/sharing or application version 1.2.0. Broader comparison controls,
+custom shortlist sorting and hypothetical previews remain outside this phase. The contract is in
+[comparison-summary.md](docs/comparison-summary.md); actual checks and manual limitations are recorded
+in [testing.md](docs/testing.md#v13-concise-comparison-summary-verification).
+
+Recorded verification after source-isolation hardening: **316 Node tests**, **53 JavaScript syntax checks**
+and **162 Playwright executions** pass, including 48 new comparison executions across desktop/tablet/mobile. Diff checks,
+320px keyboard/focus/target-size checks, source disclosure containment and emulated screenshot review
+pass. Actual 200% zoom, VoiceOver, Narrator and physical iPhone/Safari remain outstanding. No new
+production, CI, release or Apple-fact verification is claimed for this checkpoint.
 
 ## v1.2 Phase 1 foundation
 

@@ -1,5 +1,6 @@
 import { getQuestionControl } from "./questionnaire-definition.js";
 import { getAnswerValue } from "./questionnaire-profile.js";
+import { buildComparisonSummary } from "./comparison-summary-presentation.js";
 
 const priceFormatter = new Intl.NumberFormat("en-GB", {
   style: "currency",
@@ -726,6 +727,101 @@ function createDataError(output) {
   return panel;
 }
 
+function createComparisonSummaryPanel(model) {
+  const section = element("section", "comparison-summary");
+  const title = element("h3", "", "Key differences");
+  title.id = "comparison-summary-title";
+  section.setAttribute("aria-labelledby", title.id);
+  section.append(title, element("p", "comparison-summary-note", model.groupNote),
+    element("h4", "", "Compared configurations"));
+  const identities = element("ul", "comparison-summary-configurations");
+  model.candidates.forEach((candidate) => {
+    const item = element("li");
+    item.dataset.optionId = candidate.optionId;
+    item.append(element("strong", "", `${candidate.optionLabel}: ${candidate.displayName}`),
+      element("p", "", candidate.configurationName),
+      element("p", "comparison-summary-note",
+        `${candidate.groupLabel} · position ${candidate.groupRank} in this group · ${getMatchTypeDetails(candidate.matchType).label}`));
+    identities.append(item);
+  });
+  section.append(identities, element("h4", "", "Verified catalogue differences"));
+  if (model.differences.length) {
+    const facts = element("dl", "comparison-summary-facts");
+    model.differences.forEach((row) => {
+      const wrapper = element("div");
+      wrapper.dataset.factCode = row.code;
+      const value = element("dd");
+      const list = element("ul");
+      row.values.forEach((fact) => {
+        const candidate = model.candidates.find(({ optionId }) => optionId === fact.optionId);
+        const snapshot = fact.priceContext ? ` (snapshot ${formatSnapshotDate(fact.priceContext.snapshotDate)})` : "";
+        const difference = fact.monetaryDifference ? ` — ${fact.monetaryDifference.text}` : "";
+        list.append(element("li", "", `${candidate.optionLabel}: ${fact.text}${snapshot}${difference}`));
+      });
+      value.append(list);
+      if (row.notice) value.append(element("p", "comparison-summary-note", row.notice));
+      wrapper.append(element("dt", "", row.label), value);
+      facts.append(wrapper);
+    });
+    section.append(facts);
+  } else {
+    section.append(element("p", "", "No supported differences were identified in the summarized fields."));
+  }
+  if (model.sharedFacts.length) {
+    section.append(element("h4", "", "Shared recorded facts"));
+    const shared = element("ul", "comparison-summary-shared");
+    model.sharedFacts.forEach((row) => {
+      const date = row.code === "price" ? ` Price snapshot: ${formatSnapshotDate(row.values[0].priceContext.snapshotDate)}.` : "";
+      shared.append(element("li", "", row.text + date));
+    });
+    section.append(shared);
+  }
+  model.notices.forEach((notice) => section.append(element("p", "comparison-summary-note", notice)));
+  section.append(element("h4", "", "Northstar assessments"));
+  model.assessments.forEach((assessment) => {
+    const candidate = model.candidates.find(({ optionId }) => optionId === assessment.optionId);
+    const block = element("div", "comparison-summary-assessment");
+    block.dataset.optionId = assessment.optionId;
+    block.append(element("h5", "", `${candidate.optionLabel} · ${candidate.groupLabel}`));
+    if (assessment.comparison) {
+      const reference = model.candidates.find(({ optionId }) => optionId === assessment.comparison.referenceOptionId);
+      block.append(element("p", "comparison-summary-order",
+        `Order relative to ${reference.optionLabel} in the same group: ${assessment.comparison.message}`));
+      if (assessment.comparison.closeRankingMessage) {
+        block.append(element("p", "", assessment.comparison.closeRankingMessage));
+      }
+    }
+    if (assessment.consideration) {
+      const consideration = element("p");
+      consideration.append(element("strong", "", "Main consideration: "),
+        document.createTextNode(assessment.consideration.message));
+      block.append(consideration);
+    }
+    if (assessment.advantage) block.append(element("p", "", assessment.advantage.message));
+    section.append(block);
+  });
+  section.append(element("h4", "", "Sources and recorded dates"),
+    element("p", "comparison-summary-note", model.provenanceNote));
+  if (model.sources.length) {
+    const disclosure = element("details", "comparison-summary-sources");
+    disclosure.append(element("summary", "", "Catalogue sources and dates"));
+    const sources = element("ul");
+    model.sources.forEach((source) => {
+      const item = element("li");
+      const link = element("a", "comparison-summary-source", source.label);
+      link.href = source.url;
+      link.target = "_blank";
+      link.rel = "noreferrer";
+      link.setAttribute("aria-label", `${source.label} (opens in a new tab)`);
+      item.append(element("p", "", `Recorded verification: ${formatSnapshotDate(source.recordedDate)}.`), link);
+      sources.append(item);
+    });
+    disclosure.append(sources);
+    section.append(disclosure);
+  }
+  return section;
+}
+
 function createComparisonTable(matches, catalogue) {
   const model = buildComparisonRows(matches, catalogue);
   const wrapper = element("div", "comparison-table-wrap");
@@ -776,6 +872,19 @@ function createComparisonTable(matches, catalogue) {
   return wrapper;
 }
 
+export function createComparisonContent(output, matches, catalogue) {
+  // Build the established table outside the optional-summary boundary. A summary
+  // failure must not hide it or invalidate a valid recommendation calculation.
+  const table = createComparisonTable(matches, catalogue);
+  try {
+    const model = buildComparisonSummary({ output, candidates: matches, catalogue });
+    if (model) return [createComparisonSummaryPanel(model), table];
+  } catch {
+    // Existing detailed comparison remains available without invented evidence.
+  }
+  return [table];
+}
+
 function closeComparison({ restoreFocus = false } = {}) {
   const dialog = document.querySelector("#comparison-dialog");
   if (dialog?.open) dialog.close();
@@ -784,7 +893,7 @@ function closeComparison({ restoreFocus = false } = {}) {
   if (!restoreFocus) comparisonReturnTarget = null;
 }
 
-function createComparisonButton(matches, catalogue) {
+function createComparisonButton(matches, catalogue, output) {
   if (matches.length < 2) return null;
   const dialog = document.querySelector("#comparison-dialog");
   const content = document.querySelector("#comparison-content");
@@ -802,7 +911,7 @@ function createComparisonButton(matches, catalogue) {
   button.setAttribute("aria-expanded", "false");
   button.addEventListener("click", () => {
     comparisonReturnTarget = button;
-    content.replaceChildren(createComparisonTable(matches, catalogue));
+    content.replaceChildren(...createComparisonContent(output, matches, catalogue));
     button.setAttribute("aria-expanded", "true");
     dialog.showModal();
     title.focus();
@@ -895,7 +1004,7 @@ export function renderRecommendationResults(
       mainMatches.length === 1 ? "" : "s"
     } shown with clear reasons and trade-offs.`;
     const comparisonCandidates = getComparisonCandidates(output);
-    const comparisonButton = createComparisonButton(comparisonCandidates, catalogue);
+    const comparisonButton = createComparisonButton(comparisonCandidates, catalogue, output);
     container.append(
       createRecommendationGroup(mainMatches, catalogue, {
         stretch: primaryMatches.length === 0,

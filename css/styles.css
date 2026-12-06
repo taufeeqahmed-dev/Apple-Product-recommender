@@ -1525,6 +1525,95 @@ html:not(.js) .results-section {
   overscroll-behavior-inline: contain;
 }
 
+.comparison-summary {
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 1.5rem;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+  border: 1px solid var(--colour-line);
+  border-radius: var(--radius-small);
+  background: var(--colour-surface-raised);
+  overflow-wrap: anywhere;
+}
+
+.comparison-summary h3 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
+}
+
+.comparison-summary h4 {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1rem;
+}
+
+.comparison-summary h5 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.comparison-summary p {
+  margin: 0.5rem 0;
+}
+
+.comparison-summary ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.comparison-summary li + li {
+  margin-top: 0.5rem;
+}
+
+.comparison-summary-configurations,
+.comparison-summary-facts,
+.comparison-summary-assessment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.comparison-summary-note {
+  color: var(--colour-muted);
+  font-size: 0.88rem;
+}
+
+.comparison-summary-facts dt {
+  margin-bottom: 0.35rem;
+  font-weight: 750;
+}
+
+.comparison-summary-facts dd {
+  margin: 0;
+}
+
+.comparison-summary-assessment {
+  gap: 0;
+  margin-top: 1rem;
+}
+
+.comparison-summary-sources > summary,
+.comparison-summary-source {
+  display: block;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.75rem 0.25rem;
+  color: var(--colour-accent);
+}
+
+.comparison-summary-sources > summary {
+  display: list-item;
+  margin-left: 1.25rem;
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.comparison-summary-sources > summary:focus-visible,
+.comparison-summary-source:focus-visible {
+  outline: 0.2rem solid var(--colour-focus);
+  outline-offset: 0.15rem;
+}
+
 .comparison-table-wrap:focus-visible {
   outline: 0.2rem solid var(--colour-focus);
   outline-offset: 0.2rem;

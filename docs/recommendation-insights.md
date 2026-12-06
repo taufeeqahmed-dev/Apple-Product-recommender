@@ -5,6 +5,12 @@ is an implemented consumer through a pure presentation mapping and leader-only r
 The contract, catalogue, rules, questionnaires, scores, ordering, confidence calculation, persistence
 and shared URLs are unchanged. The published v1.2.0 release is preserved.
 
+The separately approved [Key differences comparison summary](comparison-summary.md) is another
+downstream presentation consumer. It uses the existing comparison candidates and original engine
+annotations for up to three configurations; this insight contract is not expanded. Its runner-up
+reference remains limited to the second candidate in the selected leader's group, and contextual
+fact pairs remain non-causal. The Decision Brief's presentation contract is unchanged.
+
 ## Boundary and input
 
 ```js
