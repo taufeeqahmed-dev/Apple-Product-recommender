@@ -1,5 +1,59 @@
 # Northstar testing and verification report
 
+## v1.3 budget cap options correction verification
+
+Local verification on 6 December 2026 used `fix/questionnaire-budget-cap-options` from
+`7e5dda9303babe927ad5d57103f97a6fdb7979fb`, the deployed Comparison Summary baseline.
+
+A local 320 × 844 Edge probe reproduced the defect before the renderer changed. With a £1,000
+preferred budget, Maybe and a £2,000 maximum selected, raising the target to £2,500 cleared
+the saved maximum. The form still offered £1,500, £2,000 and £2,500 alongside the valid choices.
+Clicking the stale £2,000 option left no maximum checked. Continue advanced with only
+`budgetTarget: "up-to-2500"` and `budgetMode: "flexible"` saved. Returning with Back refreshed
+the options. Lowering the target to £1,000 then left the newly valid £1,500, £2,000 and £2,500
+options missing until the next render.
+
+The change handler previously compared visible control IDs alone. It now compares the visible
+control IDs and their ordered option IDs through `getVisibleControls()` and
+`getAvailableControlOptions()`, using state after reconciliation for the new choices.
+When the structure changes, the existing render path restores focus to the selected radio
+that triggered the change. The checked-state sync path handles changes that leave the option
+lists intact. The existing clearing announcement runs once when reconciliation removes a cap.
+
+Three browser cases cover the displayed IDs and accessible names separately from checked and
+saved state. They cover raising and lowering the target, retaining a valid cap, clearing an
+invalid cap, native radio arrow keys, focus, Continue, Back and the £4,500 boundary. That
+boundary offers only **No absolute maximum**. Leaving the optional control unanswered omits
+`absoluteBudget` from canonical state. Selecting **No absolute maximum** stores `no-absolute-limit`.
+A completed result reopened from a share link exercises both Cancel and Save. Cancel preserves
+saved bytes, the URL and the results, and returns focus to Edit budget. Saving a newly available
+£1,500 cap refreshes the recommendations and the shared payload.
+
+The focused suite failed all nine executions against the original renderer on exact option-list
+assertions. Raising retained obsolete options, the £4,500 target still displayed numeric caps,
+and lowering during a results edit omitted newly valid options. After the correction all nine
+executions passed across desktop, tablet and mobile projects, with 320 × 844 reflow and keyboard
+coverage in the mobile project.
+
+| Local check | Observed result |
+| --- | --- |
+| Focused Playwright before the correction | 9 failed on stale option lists |
+| Focused Playwright after the correction | 9 passed |
+| `node --test` | 326 passed |
+| `node scripts/check-javascript-syntax.mjs` | 53 JavaScript files checked, 0 failures |
+| Complete Playwright suite | 171 passed, 57 per project, 0 retries |
+| `git diff --check` | Passed |
+
+Browser runs used isolated local headless Edge contexts. Playwright logged a benign warning about
+both `NO_COLOR` and `FORCE_COLOR` being set. Actual 200% browser zoom, physical iPhone/Safari,
+VoiceOver and Narrator remain outstanding.
+
+For identical valid answers, the correction preserves recommendation rankings, scores, eligibility
+and confidence, including strict, flexible and stretch budget semantics. Application `1.2.0`,
+rules `2.1.0`, questionnaire schema `3`, state schema `1`, URL transport `1`, question and option IDs,
+the catalogue, saved-state format and key, and canonical sharing remain intact. Decision Brief,
+Blocked-result Recovery and Comparison Summary use their existing result and edit flows.
+
 ## v1.3 concise comparison summary verification
 
 Verification completed: 20 October 2026
