@@ -127,6 +127,13 @@ function controlId(controlIdValue, optionId) {
   return `question-${controlIdValue}-option-${optionId}`;
 }
 
+function getQuestionStructure(question, answers) {
+  return JSON.stringify(getVisibleControls(question, answers).map((control) => [
+    control.id,
+    getAvailableControlOptions(control, answers).map(({ id }) => id),
+  ]));
+}
+
 function renderOptions(control, options, value) {
   const grid = createElement(
     "div",
@@ -367,7 +374,6 @@ export function initialiseQuestionnaire({
     const before = getState();
     const question = getQuestionDefinition(before.currentQuestionId);
     const control = getQuestionControl(input.dataset.controlId);
-    const beforeVisibleControls = getVisibleControls(question, before.answers).map(({ id }) => id);
     const currentValue = getAnswerValue(before.answers, control.answerPath);
     const nextValue =
       control.type === "checkbox"
@@ -383,8 +389,7 @@ export function initialiseQuestionnaire({
     const clearedAnswers = requested.pendingChange?.clearedAnswers ?? [];
     if (requested.pendingChange) confirmPendingAnswerChange();
     const after = getState();
-    const afterVisibleControls = getVisibleControls(question, after.answers).map(({ id }) => id);
-    if (beforeVisibleControls.join("|") !== afterVisibleControls.join("|")) {
+    if (getQuestionStructure(question, before.answers) !== getQuestionStructure(question, after.answers)) {
       renderCurrentQuestion({ moveFocus: false, restoreControl: control.id });
     } else {
       syncCurrentControls();

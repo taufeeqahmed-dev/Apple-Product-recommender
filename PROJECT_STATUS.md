@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 20 October 2026
+Last updated: 6 December 2026
 
 ## Project goal
 
@@ -160,6 +160,33 @@ and **162 Playwright executions** pass, including 48 new comparison executions a
 320px keyboard/focus/target-size checks, source disclosure containment and emulated screenshot review
 pass. Actual 200% zoom, VoiceOver, Narrator and physical iPhone/Safari remain outstanding. No new
 production, CI, release or Apple-fact verification is claimed for this checkpoint.
+
+## v1.3 prerequisite: questionnaire budget cap options
+
+Checkpoint A was implemented locally on `fix/questionnaire-budget-cap-options` from `7e5dda9`,
+the merged and deployed Comparison Summary baseline. When a numeric preferred budget changed,
+the questionnaire reconciled the saved cap but kept displaying the old choices. A local browser
+probe confirmed that clicking an obsolete cap could leave the maximum blank and Continue would
+save the target and flexibility without a cap. Lowering the target could also hide valid choices.
+
+The renderer now compares available option IDs as well as visible control IDs. It rebuilds
+dependent choices from reconciled answers using the existing profile helpers and keeps focus on
+the budget radio that initiated the change. Valid selections carry through, invalid selections
+clear once with the existing announcement, and users choose any replacement themselves.
+
+The focused regressions failed nine times on the original renderer and pass all nine executions
+after the correction. They cover the £4,500 boundary, optional and explicit no-limit answers,
+Continue and Back, and completed-result Save and Cancel with canonical sharing. Full local checks
+passed with **326 Node tests**, **53 JavaScript syntax checks**, **171 Playwright tests** and a clean
+`git diff --check`. The change
+preserves recommendation decisions for identical answers, rules `2.1.0`, the verified catalogue,
+questionnaire/state/URL schemas and persistence, Decision Brief, Blocked-result Recovery,
+Comparison Summary and application version `1.2.0`.
+
+See [local verification](docs/testing.md#v13-budget-cap-options-correction-verification).
+Actual 200% browser zoom, physical iPhone/Safari, VoiceOver and Narrator remain outstanding.
+Checkpoint A is ready for independent review. Questionnaire help-text clarification is a separate
+checkpoint.
 
 ## v1.2 Phase 1 foundation
 
