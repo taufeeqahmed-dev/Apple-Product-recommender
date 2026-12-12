@@ -1,5 +1,44 @@
 # Northstar testing and verification report
 
+## v1.3 questionnaire clarification verification
+
+Local verification on 12 December 2026 used Checkpoint B from the merged and deployed Checkpoint A
+commit `2421e16edc916ed961ade9214600d62005752118`.
+
+The focused definition tests pin the three approved help strings and verify that selecting None
+removes the Essential workload capability and memory thresholds while preserving an existing
+£2,000 budget cap, a 512 GB storage minimum and workload preferences. Validation continues to
+reject None combined with another must-have. Existing engine tests cover separate Flexible results,
+Stretch results in the main ranking and the existing budget adjustment.
+
+The browser tests verify all three fieldset accessible descriptions, a single Optional marker,
+native keyboard selection and focus on Cancel and Save. At 320px all three help strings wrap
+without horizontal overflow. The existing budget journeys still exercise cap refresh, strict,
+flexible and stretch modes, the £4,500 boundary, omitted versus explicit no-limit answers,
+Continue and Back, and completed edits with shared answers. Existing saved-session and share
+journeys exercise the unchanged restoration paths.
+
+A separate Node comparison loaded the base and current definitions in isolated processes. Across
+244 scenarios combining four answer fixtures with all valid budget selections, complete
+recommendation outputs, canonical stored bytes, shared URLs and parsed round trips matched byte
+for byte. The question definitions and dependencies also matched after excluding the three
+approved help fields. Two additional 320px browser probes restored a saved session and a share URL
+generated from the pre-change definition. Both restored the same recommendation cards, preserved
+saved bytes and URL on Cancel, and placed the help outside live regions.
+
+| Local check | Observed result |
+| --- | --- |
+| Focused questionnaire definition tests | 13 passed |
+| Focused questionnaire Playwright tests | 12 passed |
+| Complete Node suite | 327 passed |
+| JavaScript syntax checks | 53 files passed |
+| Complete Playwright suite | 174 passed, 58 per project, 0 retries |
+| `git diff --check` | Passed |
+
+Browser verification used local headless Edge with emulated viewport widths. The Playwright runner
+logged its existing `NO_COLOR` and `FORCE_COLOR` warning. Actual 200% browser zoom, physical
+iPhone/Safari, VoiceOver and Narrator remain outstanding.
+
 ## v1.3 budget cap options correction verification
 
 Local verification on 6 December 2026 used `fix/questionnaire-budget-cap-options` from
@@ -53,6 +92,17 @@ and confidence, including strict, flexible and stretch budget semantics. Applica
 rules `2.1.0`, questionnaire schema `3`, state schema `1`, URL transport `1`, question and option IDs,
 the catalogue, saved-state format and key, and canonical sharing remain intact. Decision Brief,
 Blocked-result Recovery and Comparison Summary use their existing result and edit flows.
+
+### Checkpoint A production verification
+
+[PR #12](https://github.com/taufeeqahmed-dev/Apple-Product-recommender/pull/12) merged as `2421e16`.
+The [Pages workflow](https://github.com/taufeeqahmed-dev/Apple-Product-recommender/actions/runs/49018648671)
+passed 326 Node tests, 53 JavaScript syntax checks and 171 Playwright executions before deploying
+that commit. The live questionnaire JavaScript matched the merged Git blob byte for byte. All ten
+production smoke journeys passed in isolated desktop and 320px Edge contexts. They covered budget
+cap changes, both no-limit representations, Save and Cancel, restoration, share adoption, Decision
+Brief, Blocked-result Recovery and Comparison Summary. Existing release records and tags were
+preserved, including `v1.2.0` at `63ff711`.
 
 ## v1.3 concise comparison summary verification
 

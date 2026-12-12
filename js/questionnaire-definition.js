@@ -173,7 +173,7 @@ export const QUESTION_DEFINITIONS = deepFreeze([
         ],
         {
           required: true,
-          help: "If you choose Maybe or Yes, you can still set an absolute maximum.",
+          help: "No keeps recommendations within your target. Maybe shows eligible over-target options separately. Yes lets them appear in your main list.",
           visibility: { path: "budget.target", operator: "not-in", values: ["", "no-fixed-target"] },
         },
       ),
@@ -192,7 +192,7 @@ export const QUESTION_DEFINITIONS = deepFreeze([
         ],
         {
           required: false,
-          help: "Optional. Nothing above this amount will be recommended.",
+          help: "Choose a limit to exclude MacBooks above it. Leave this blank if you don't want to set a maximum.",
           visibility: { path: "budget.mode", operator: "in", values: ["flexible", "stretch"] },
         },
       ),
@@ -339,7 +339,7 @@ export const QUESTION_DEFINITIONS = deepFreeze([
         {
           required: true,
           minimumSelections: 1,
-          help: "Select only needs you would not compromise on. ‘None’ must be selected on its own.",
+          help: "Choose only requirements a MacBook must meet. For workload, Northstar estimates the processing power and memory your answers call for. Choose ‘None’ on its own to keep just your existing budget and storage limits, if set.",
         },
       ),
     ],
