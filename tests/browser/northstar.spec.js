@@ -41,6 +41,188 @@ async function tabTo(page, locator, maximumTabs = 60) {
   throw new Error(`Could not reach ${await locator.getAttribute("id")} using Tab.`);
 }
 
+function budgetField(page, controlId) {
+  return page.locator(`fieldset[data-control-id="${controlId}"]`);
+}
+
+async function expectBudgetCapChoices(page, limits) {
+  const radios = budgetField(page, "absoluteBudget").getByRole("radio");
+  expect(await radios.evaluateAll((inputs) => inputs.map((input) => input.value))).toEqual([
+    ...limits.map((amount) => `up-to-${amount}`), "no-absolute-limit",
+  ]);
+  for (const [index, amount] of limits.entries()) {
+    await expect(radios.nth(index)).toHaveAccessibleName(`Up to £${amount.toLocaleString("en-GB")}`);
+  }
+  await expect(radios.last()).toHaveAccessibleName("No absolute maximum");
+}
+
+function getSavedQuestionnaireBytes(page) {
+  return page.evaluate((key) => localStorage.getItem(key), QUESTIONNAIRE_STORAGE_KEY);
+}
+
+test("budget cap choices refresh in both directions without replacing the user's selection", async ({ page }, testInfo) => {
+  if (testInfo.project.name === "mobile") await page.setViewportSize({ width: 320, height: 844 });
+  const errors = watchForRuntimeErrors(page);
+  await openNorthstar(page);
+  const targets = budgetField(page, "budgetTarget");
+  const caps = budgetField(page, "absoluteBudget");
+  const chosenCap = caps.getByRole("radio", { checked: true });
+  const announcements = page.locator("#questionnaire-change-summary");
+  const lowTarget = targets.getByRole("radio", { name: "Up to £1,000", exact: true });
+  const raisedTarget = targets.getByRole("radio", { name: "Up to £2,500", exact: true });
+  await lowTarget.click();
+  await choose(page, "radio", "Maybe — stay within it where possible");
+  await expectBudgetCapChoices(page, [1500, 2000, 2500, 3000, 4500]);
+  await caps.getByRole("radio", { name: "Up to £2,000", exact: true }).click();
+
+  await announcements.evaluate((element) => {
+    window.__budgetClearingAnnouncements = [];
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.textContent) window.__budgetClearingAnnouncements.push(node.textContent);
+        }
+      }
+    }).observe(element, { childList: true });
+  });
+  await lowTarget.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(raisedTarget).toBeFocused();
+  await expect(raisedTarget).toBeChecked();
+  await expectBudgetCapChoices(page, [3000, 4500]);
+  await expect(chosenCap).toHaveCount(0);
+  await expect(announcements).toContainText("£2,000");
+  expect(await page.evaluate(() => window.__budgetClearingAnnouncements)).toEqual([
+    await announcements.textContent(),
+  ]);
+  expect(JSON.parse(await getSavedQuestionnaireBytes(page)).answers).not.toHaveProperty("absoluteBudget");
+
+  await caps.getByRole("radio", { name: "Up to £4,500", exact: true }).click();
+  await lowTarget.click();
+  await expect(lowTarget).toBeFocused();
+  await expect(lowTarget).toBeChecked();
+  await expectBudgetCapChoices(page, [1500, 2000, 2500, 3000, 4500]);
+  await expect(chosenCap).toHaveAccessibleName("Up to £4,500");
+  expect(JSON.parse(await getSavedQuestionnaireBytes(page)).answers.absoluteBudget).toBe("up-to-4500");
+  expect(await page.evaluate(() => window.__budgetClearingAnnouncements)).toHaveLength(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await caps.getByRole("radio", { name: "Up to £2,000", exact: true }).click();
+  await continueQuestionnaire(page);
+  await expect(page.getByRole("heading", { name: "Choose your main uses", exact: true })).toBeFocused();
+  expect(JSON.parse(await getSavedQuestionnaireBytes(page)).answers).toMatchObject({
+    budgetTarget: "up-to-1000", budgetMode: "flexible", absoluteBudget: "up-to-2000",
+  });
+  await choose(page, "button", "Back");
+  await expect(page.getByRole("heading", { name: "Set your budget", exact: true })).toBeFocused();
+  await expect(chosenCap).toHaveAccessibleName("Up to £2,000");
+  await expectNoRuntimeErrors(errors);
+});
+
+test("budget cap choices at the highest target keep omission and no absolute maximum distinct", async ({ page }) => {
+  const errors = watchForRuntimeErrors(page);
+  await openNorthstar(page);
+  const targets = budgetField(page, "budgetTarget");
+  const caps = budgetField(page, "absoluteBudget");
+  const highestTarget = targets.getByRole("radio", { name: "Up to £4,500", exact: true });
+  await targets.getByRole("radio", { name: "Up to £2,500", exact: true }).click();
+  await choose(page, "radio", "Yes — consider a stronger match above it");
+  await expectBudgetCapChoices(page, [3000, 4500]);
+  await caps.getByRole("radio", { name: "Up to £4,500", exact: true }).click();
+  await highestTarget.click();
+  await expect(highestTarget).toBeFocused();
+  await expectBudgetCapChoices(page, []);
+  await expect(caps.getByRole("radio", { checked: true })).toHaveCount(0);
+  await continueQuestionnaire(page);
+  await expect(page.getByRole("heading", { name: "Choose your main uses", exact: true })).toBeFocused();
+  expect(JSON.parse(await getSavedQuestionnaireBytes(page)).answers).toEqual({
+    budgetTarget: "up-to-4500", budgetMode: "stretch",
+  });
+
+  await choose(page, "button", "Back");
+  await expectBudgetCapChoices(page, []);
+  await expect(caps.getByRole("radio", { checked: true })).toHaveCount(0);
+  await caps.getByRole("radio", { name: "No absolute maximum", exact: true }).click();
+  await continueQuestionnaire(page);
+  await expect(page.getByRole("heading", { name: "Choose your main uses", exact: true })).toBeFocused();
+  expect(JSON.parse(await getSavedQuestionnaireBytes(page)).answers).toEqual({
+    budgetTarget: "up-to-4500", budgetMode: "stretch", absoluteBudget: "no-absolute-limit",
+  });
+
+  await choose(page, "button", "Back");
+  await expect(caps.getByRole("radio", { name: "No absolute maximum", exact: true })).toBeChecked();
+  await choose(page, "radio", "No — do not go over my budget");
+  await expect(caps).toHaveCount(0);
+  expect(JSON.parse(await getSavedQuestionnaireBytes(page)).answers).toEqual({
+    budgetTarget: "up-to-4500", budgetMode: "strict",
+  });
+  await expectNoRuntimeErrors(errors);
+});
+
+test("budget cap choices refresh during a shared results edit before Cancel or Save", async ({ page }) => {
+  const errors = watchForRuntimeErrors(page);
+  await openNorthstar(page);
+  await completeBaselineJourney(page);
+  await editAnswer(page, "Edit budget");
+  const targets = budgetField(page, "budgetTarget");
+  const caps = budgetField(page, "absoluteBudget");
+  await targets.getByRole("radio", { name: "Up to £2,500", exact: true }).click();
+  await choose(page, "radio", "Yes — consider a stronger match above it");
+  const originalCap = caps.getByRole("radio", { name: "Up to £3,000", exact: true });
+  await originalCap.click();
+  await choose(page, "button", "Save changes");
+  await expect(page.locator("#results-title")).toBeFocused();
+
+  const shareBefore = await createShareUrlFromStoredState(page);
+  await page.goto("about:blank");
+  await openAbsoluteNorthstar(page, shareBefore);
+  await choose(page, "button", "Continue with shared answers");
+  await expect(page.locator("#results-title")).toBeFocused();
+  const bytesBefore = await getSavedQuestionnaireBytes(page);
+  const prices = page.locator(".recommendation-card .recommendation-price");
+  await expect(prices.filter({ hasText: "£1,999" })).toHaveCount(1);
+  const pricesBefore = await prices.allTextContents();
+  const editControl = await editAnswer(page, "Edit budget");
+  await expectBudgetCapChoices(page, [3000, 4500]);
+  await expect(originalCap).toBeChecked();
+
+  const lowerTarget = targets.getByRole("radio", { name: "Up to £1,000", exact: true });
+  await lowerTarget.click();
+  await expect(lowerTarget).toBeFocused();
+  await expectBudgetCapChoices(page, [1500, 2000, 2500, 3000, 4500]);
+  await expect(originalCap).toBeChecked();
+  const newCap = caps.getByRole("radio", { name: "Up to £1,500", exact: true });
+  await newCap.click();
+  await expect(newCap).toBeChecked();
+  expect(await getSavedQuestionnaireBytes(page)).toBe(bytesBefore);
+  expect(page.url()).toBe(shareBefore);
+  await choose(page, "button", "Cancel edit");
+  await expect(editControl).toBeFocused();
+  expect(await getSavedQuestionnaireBytes(page)).toBe(bytesBefore);
+  expect(page.url()).toBe(shareBefore);
+  expect(await createShareUrlFromStoredState(page)).toBe(shareBefore);
+  expect(await prices.allTextContents()).toEqual(pricesBefore);
+
+  await editControl.click();
+  await expect(originalCap).toBeChecked();
+  await lowerTarget.click();
+  await newCap.click();
+  await choose(page, "button", "Save changes");
+  await expect(page.locator("#results-title")).toBeFocused();
+  await expect(page.locator("#results")).toHaveAttribute("data-state", "ok");
+  await expect(page.locator(".decision-brief")).toBeVisible();
+  await expect(prices.filter({ hasText: "£1,999" })).toHaveCount(0);
+  await expect(prices.filter({ hasText: "£1,499" })).toHaveCount(1);
+  expect(JSON.parse(await getSavedQuestionnaireBytes(page)).answers).toMatchObject({
+    budgetTarget: "up-to-1000", budgetMode: "stretch", absoluteBudget: "up-to-1500",
+  });
+  expect(page.url()).toBe(await createShareUrlFromStoredState(page));
+  expect(page.url()).not.toBe(shareBefore);
+  await expectNoRuntimeErrors(errors);
+});
+
 for (const session of ["saved", "shared"]) {
   test(`cancelling a completed budget edit preserves ${session} state, results, focus and sharing`, async ({ page }) => {
     await page.addInitScript(() => {
