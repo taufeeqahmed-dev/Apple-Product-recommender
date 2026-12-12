@@ -60,6 +60,19 @@ function getSavedQuestionnaireBytes(page) {
   return page.evaluate((key) => localStorage.getItem(key), QUESTIONNAIRE_STORAGE_KEY);
 }
 
+async function expectWrappedHelp(page, controlId) {
+  const help = page.locator(`#question-help-${controlId}`);
+  const layout = await help.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return {
+      wraps: range.getClientRects().length > 1,
+      fits: element.scrollWidth <= element.clientWidth && document.documentElement.scrollWidth <= innerWidth,
+    };
+  });
+  expect(layout).toEqual({ wraps: true, fits: true });
+}
+
 test("budget cap choices refresh in both directions without replacing the user's selection", async ({ page }, testInfo) => {
   if (testInfo.project.name === "mobile") await page.setViewportSize({ width: 320, height: 844 });
   const errors = watchForRuntimeErrors(page);
@@ -71,7 +84,18 @@ test("budget cap choices refresh in both directions without replacing the user's
   const lowTarget = targets.getByRole("radio", { name: "Up to £1,000", exact: true });
   const raisedTarget = targets.getByRole("radio", { name: "Up to £2,500", exact: true });
   await lowTarget.click();
+  const flexibility = page.getByRole("group", { name: "Could you spend more for a better match?", exact: true });
+  await expect(flexibility).toHaveAccessibleDescription(
+    "No keeps recommendations within your target. Maybe shows eligible over-target options separately. Yes lets them appear in your main list.",
+  );
   await choose(page, "radio", "Maybe — stay within it where possible");
+  await expect(page.getByRole("group", { name: "What’s the most you could spend?", exact: true })).toHaveAccessibleDescription(
+    "Optional. Choose a limit to exclude MacBooks above it. Leave this blank if you don't want to set a maximum.",
+  );
+  if (testInfo.project.name === "mobile") {
+    await expectWrappedHelp(page, "budgetMode");
+    await expectWrappedHelp(page, "absoluteBudget");
+  }
   await expectBudgetCapChoices(page, [1500, 2000, 2500, 3000, 4500]);
   await caps.getByRole("radio", { name: "Up to £2,000", exact: true }).click();
 
@@ -220,6 +244,54 @@ test("budget cap choices refresh during a shared results edit before Cancel or S
   });
   expect(page.url()).toBe(await createShareUrlFromStoredState(page));
   expect(page.url()).not.toBe(shareBefore);
+  await expectNoRuntimeErrors(errors);
+});
+
+test("must-have help stays accessible and None preserves existing budget and storage limits", async ({ page }, testInfo) => {
+  if (testInfo.project.name === "mobile") await page.setViewportSize({ width: 320, height: 844 });
+  const errors = watchForRuntimeErrors(page);
+  await openNorthstar(page);
+  await completeBaselineJourney(page);
+  await editAnswer(page, "Edit budget");
+  await choose(page, "radio", "Up to £1,000");
+  await choose(page, "radio", "Maybe — stay within it where possible");
+  await budgetField(page, "absoluteBudget").getByRole("radio", { name: "Up to £2,000", exact: true }).click();
+  await choose(page, "button", "Save changes");
+
+  const editMustHaves = await editAnswer(page, "Edit must-haves");
+  await expect(page.getByRole("heading", { name: "Choose your must-haves", exact: true })).toBeFocused();
+  const mustHaves = page.getByRole("group", { name: "Which of these are absolute must-haves?", exact: true });
+  await expect(mustHaves).toHaveAccessibleDescription(
+    "Choose only requirements a MacBook must meet. For workload, Northstar estimates the processing power and memory your answers call for. Choose ‘None’ on its own to keep just your existing budget and storage limits, if set.",
+  );
+  if (testInfo.project.name === "mobile") await expectWrappedHelp(page, "essentialRequirements");
+  const workload = mustHaves.getByRole("checkbox", { name: "Comfortably handle all the activities I selected", exact: true });
+  const none = mustHaves.getByRole("checkbox", { name: "None — find the best overall balance", exact: true });
+  await expect(none).toBeChecked();
+  await tabTo(page, workload);
+  await page.keyboard.press("Space");
+  await expect(workload).toBeChecked();
+  await expect(none).not.toBeChecked();
+  const cancel = page.getByRole("button", { name: "Cancel edit", exact: true });
+  await tabTo(page, cancel);
+  await page.keyboard.press("Enter");
+  await expect(editMustHaves).toBeFocused();
+
+  await editMustHaves.click();
+  await expect(none).toBeChecked();
+  await choose(page, "checkbox", "Comfortably handle all the activities I selected");
+  await tabTo(page, none);
+  await page.keyboard.press("Space");
+  await expect(none).toBeChecked();
+  await expect(workload).not.toBeChecked();
+  const save = page.getByRole("button", { name: "Save changes", exact: true });
+  await tabTo(page, save);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#results-title")).toBeFocused();
+  expect(JSON.parse(await getSavedQuestionnaireBytes(page)).answers).toMatchObject({
+    budgetTarget: "up-to-1000", budgetMode: "flexible", absoluteBudget: "up-to-2000",
+    minimumStorage: "512gb", essentialRequirements: ["none"],
+  });
   await expectNoRuntimeErrors(errors);
 });
 

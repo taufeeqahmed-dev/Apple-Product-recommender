@@ -78,6 +78,18 @@ test("plain-language clarification is stored as associated control help", () => 
     "Choose the most you’d ideally like to spend.",
   );
   assert.equal(
+    getQuestionControl("budgetMode").help,
+    "No keeps recommendations within your target. Maybe shows eligible over-target options separately. Yes lets them appear in your main list.",
+  );
+  assert.equal(
+    getQuestionControl("absoluteBudget").help,
+    "Choose a limit to exclude MacBooks above it. Leave this blank if you don't want to set a maximum.",
+  );
+  assert.equal(
+    getQuestionControl("essentialRequirements").help,
+    "Choose only requirements a MacBook must meet. For workload, Northstar estimates the processing power and memory your answers call for. Choose ‘None’ on its own to keep just your existing budget and storage limits, if set.",
+  );
+  assert.equal(
     getQuestionControl("externalDisplayCount").help,
     "This means external monitors used at the same time as the MacBook’s built-in screen.",
   );
@@ -188,6 +200,35 @@ test("only explicitly essential options create workload, screen, weight or displ
   assert.equal(profile.hardRequirements.exactScreenSizeInches, 14);
   assert.equal(profile.hardRequirements.weightMaximumKg, 1.55);
   assert.equal(profile.hardRequirements.externalDisplayMinimum, 2);
+});
+
+test("None removes essential workload thresholds while retaining budget and storage limits", () => {
+  const answers = minimalValidAnswers();
+  answers.budget.mode = "flexible";
+  answers.budget.absoluteMaximum = "up-to-2000";
+  answers.minimumStorage = "512gb";
+  answers.primaryUses = ["software-development"];
+  answers.activities = ["docker-containers"];
+  answers.essentialRequirements = ["workload"];
+  const mandatory = deriveQuestionnaireProfile(answers);
+  assert.equal(mandatory.hardRequirements.workloadCapabilityBand, 3);
+  assert.equal(mandatory.hardRequirements.memoryMinimumGb, 24);
+
+  answers.essentialRequirements = ["workload", "none"];
+  assert.ok(validateQuestionnaireAnswers(answers).errors.some((error) => error.includes("exclusive")));
+
+  answers.essentialRequirements = ["none"];
+  const optional = deriveQuestionnaireProfile(answers);
+  assert.equal(optional.validation.valid, true);
+  assert.deepEqual(optional.hardRequirements, {
+    ...mandatory.hardRequirements,
+    workloadCapabilityBand: null,
+    memoryMinimumGb: null,
+  });
+  assert.equal(optional.hardRequirements.budgetMaximumMinor, 200000);
+  assert.equal(optional.hardRequirements.storageMinimumGb, 512);
+  assert.equal(optional.preferences.workloadCapabilityBand, 3);
+  assert.equal(optional.preferences.memoryGb, 24);
 });
 
 test("neutral answers remain valid and never create hard requirements", () => {

@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 6 December 2026
+Last updated: 12 December 2026
 
 ## Project goal
 
@@ -163,8 +163,8 @@ production, CI, release or Apple-fact verification is claimed for this checkpoin
 
 ## v1.3 prerequisite: questionnaire budget cap options
 
-Checkpoint A was implemented locally on `fix/questionnaire-budget-cap-options` from `7e5dda9`,
-the merged and deployed Comparison Summary baseline. When a numeric preferred budget changed,
+Checkpoint A was developed on `fix/questionnaire-budget-cap-options` from `7e5dda9`,
+the deployed Comparison Summary baseline. When a numeric preferred budget changed,
 the questionnaire reconciled the saved cap but kept displaying the old choices. A local browser
 probe confirmed that clicking an obsolete cap could leave the maximum blank and Continue would
 save the target and flexibility without a cap. Lowering the target could also hide valid choices.
@@ -183,10 +183,28 @@ preserves recommendation decisions for identical answers, rules `2.1.0`, the ver
 questionnaire/state/URL schemas and persistence, Decision Brief, Blocked-result Recovery,
 Comparison Summary and application version `1.2.0`.
 
-See [local verification](docs/testing.md#v13-budget-cap-options-correction-verification).
+PR [#12](https://github.com/taufeeqahmed-dev/Apple-Product-recommender/pull/12) merged Checkpoint A as
+`2421e16`. The [GitHub Pages deployment](https://github.com/taufeeqahmed-dev/Apple-Product-recommender/actions/runs/49018648671)
+passed validation on that commit. Ten production smoke journeys passed across desktop and 320px
+Edge viewports, and the deployed questionnaire JavaScript matched the merged Git blob byte for byte.
+Existing release tags and records were preserved, including `v1.2.0` at `63ff711`.
+See [Checkpoint A verification](docs/testing.md#v13-budget-cap-options-correction-verification).
 Actual 200% browser zoom, physical iPhone/Safari, VoiceOver and Narrator remain outstanding.
-Checkpoint A is ready for independent review. Questionnaire help-text clarification is a separate
-checkpoint.
+
+## v1.3 questionnaire clarification
+
+Checkpoint B clarifies how No, Maybe and Yes affect budget ranking, how to leave the optional
+maximum unset, and how Essential workload applies Northstar's capability and memory estimates.
+Choosing None keeps any existing budget cap and storage minimum. The existing renderer supplies
+the single Optional marker. The three help strings use the existing fieldset descriptions.
+
+All other question-definition fields and dependency rules match the Checkpoint A baseline.
+Across 244 identical-answer scenarios, complete engine outputs, canonical saved bytes and shared
+URLs matched byte for byte. Local verification passed **13 focused definition tests**,
+**12 focused Playwright executions**, **327 Node tests**, **53 JavaScript syntax checks** and
+**174 Playwright executions** with zero retries. The 320px wrapping and keyboard checks passed.
+See [Checkpoint B verification](docs/testing.md#v13-questionnaire-clarification-verification) for the
+automated results and outstanding manual checks.
 
 ## v1.2 Phase 1 foundation
 
