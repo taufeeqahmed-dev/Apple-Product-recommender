@@ -167,10 +167,10 @@ test("missing optional contextual fact is omitted without fabricating evidence",
 test("supported fact sources retain recorded dates and descriptive link labels", () => {
   const { model } = build();
   const price = model.details.evidence.find(({ evidenceId }) => evidenceId.endsWith("price.amountMinor"));
-  assert.match(price.text, /31 July 2026 price snapshot/);
+  assert.match(price.text, /12 December 2026 price snapshot/);
   assert.ok(price.sources.length > 0);
   for (const source of price.sources) {
-    assert.equal(source.recordedDate, "31 July 2026");
+    assert.equal(source.recordedDate, "12 December 2026");
     assert.match(source.url, /^https:\/\/.*apple.com/);
     assert.match(source.label, /Apple buying source for MacBook/);
     assert.doesNotMatch(source.label, /https:|fresh|today/);

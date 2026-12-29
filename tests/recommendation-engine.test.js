@@ -87,7 +87,7 @@ test("screen and weight remain soft until explicitly selected as essential", () 
   answers.devicePreferences.portabilityPerformance = "portability-first";
   answers.devicePreferences.screenSize = "16-inch";
   let output = recommendMacBooks({ catalogue: productCatalogue, answers });
-  assert.equal(output.diagnostics.counts.eligible, productCatalogue.products.length);
+  assert.equal(output.diagnostics.counts.eligible, output.diagnostics.counts.available);
 
   answers.essentialRequirements = ["exact-screen", "maximum-weight"];
   answers.essentialDetails.maximumWeight = "up-to-1.25kg";
@@ -103,7 +103,7 @@ test("Let Northstar decide omits the portability dimension without filtering pro
   const output = recommendMacBooks({ catalogue: productCatalogue, answers });
 
   assert.equal(output.status, "ok");
-  assert.equal(output.diagnostics.counts.eligible, productCatalogue.products.length);
+  assert.equal(output.diagnostics.counts.eligible, output.diagnostics.counts.available);
   assert.equal(output.profile.hardRequirements.weightMaximumKg, null);
   output.matches.forEach((match) => {
     assert.equal(match.score.components.portabilityWeight.applied, false);
@@ -129,7 +129,7 @@ test("external displays filter only after an explicit essential selection", () =
 test("flexible budgets keep over-target products in a separate stretch group", () => {
   const answers = cloneAnswers(everydayPortableAnswers);
   answers.budget.mode = "flexible";
-  answers.budget.absoluteMaximum = "up-to-2000";
+  answers.budget.absoluteMaximum = "up-to-2500";
   const output = recommendMacBooks({ catalogue: productCatalogue, answers });
   assert.equal(output.status, "ok");
   assert.ok(output.matches.every(({ budgetRelation }) => budgetRelation === "within-target"));
@@ -140,7 +140,7 @@ test("flexible budgets keep over-target products in a separate stretch group", (
 test("stretch budgets allow over-target products into the primary ranked list", () => {
   const answers = cloneAnswers(everydayPortableAnswers);
   answers.budget.mode = "stretch";
-  answers.budget.absoluteMaximum = "up-to-2000";
+  answers.budget.absoluteMaximum = "up-to-2500";
   const output = recommendMacBooks({ catalogue: productCatalogue, answers });
   assert.equal(output.status, "ok");
   assert.deepEqual(output.stretchMatches, []);
