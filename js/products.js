@@ -1,6 +1,6 @@
 import { createProductCatalogue } from "./product-schema.js";
 
-const VERIFIED_ON = "2026-07-31";
+const VERIFIED_ON = "2026-12-12";
 
 const SOURCE_URLS = Object.freeze({
   neo: Object.freeze({
@@ -14,38 +14,48 @@ const SOURCE_URLS = Object.freeze({
   }),
   pro: Object.freeze({
     product: "https://www.apple.com/uk/macbook-pro/",
-    specifications: "https://www.apple.com/uk/macbook-pro/specs/",
-    displays: "https://support.apple.com/en-gb/101571",
+    specifications: {
+      "macbook-pro-14-m5": "https://support.apple.com/en-gb/125405",
+      "macbook-pro-14-m5-pro": "https://support.apple.com/en-gb/126318",
+      "macbook-pro-14-m5-max": "https://support.apple.com/en-gb/126318",
+      "macbook-pro-16-m5-pro": "https://support.apple.com/en-gb/126319",
+      "macbook-pro-16-m5-max": "https://support.apple.com/en-gb/126319",
+    },
+    displays: {
+      m5: "https://support.apple.com/en-gb/149463",
+      "m5-pro": "https://support.apple.com/en-gb/149461",
+      "m5-max": "https://support.apple.com/en-gb/149458",
+    },
   }),
 });
 
-function createSources({ family, buyingUrl, displayFinishId }) {
+function createSources({ family, price, availability, specifications, displays, displayFinishId }) {
   const buyingFields = [
     "configurationName",
-    "availability.status",
     "price.amountMinor",
     "facts.chip",
     "facts.unifiedMemoryGb",
     "facts.storageGb",
   ];
   if (displayFinishId !== null) buyingFields.push("facts.displayFinishId");
+  if (availability.status === "available") buyingFields.push("availability.status");
 
   const sources = [
     {
       type: "product",
       url: SOURCE_URLS[family].product,
       verifiedOn: VERIFIED_ON,
-      supportsFields: ["displayName", "availability.status"],
+      supportsFields: ["displayName"],
     },
     {
       type: "buying",
-      url: buyingUrl,
-      verifiedOn: VERIFIED_ON,
+      url: price.sourceUrl,
+      verifiedOn: price.snapshotDate,
       supportsFields: buyingFields,
     },
     {
       type: "technical-specifications",
-      url: SOURCE_URLS[family].specifications,
+      url: specifications,
       verifiedOn: VERIFIED_ON,
       supportsFields: [
         "facts.marketedScreenSizeInches",
@@ -60,15 +70,23 @@ function createSources({ family, buyingUrl, displayFinishId }) {
     },
   ];
 
-  if (SOURCE_URLS[family].displays) {
+  if (displays) {
     sources.push({
       type: "support",
-      url: SOURCE_URLS[family].displays,
+      url: displays,
       verifiedOn: VERIFIED_ON,
       supportsFields: ["facts.externalDisplaySupport"],
     });
   }
 
+  if (availability.status === "unavailable") {
+    sources.push({
+      type: "buying",
+      url: availability.sourceUrl,
+      verifiedOn: availability.verifiedOn,
+      supportsFields: ["availability.status"],
+    });
+  }
   return sources;
 }
 
@@ -79,6 +97,8 @@ function createRecord({
   displayName,
   configurationName,
   buyingUrl,
+  priceSnapshotDate = VERIFIED_ON,
+  unavailableAt = null,
   amountMinor,
   marketedScreenSizeInches,
   displayDiagonalInches,
@@ -92,7 +112,20 @@ function createRecord({
   externalDisplaySummary,
 }) {
   const family = familyId.replace("macbook-", "");
-  const externalDisplaySource = SOURCE_URLS[family].displays ?? SOURCE_URLS[family].specifications;
+  const urls = SOURCE_URLS[family];
+  const specifications = family === "pro" ? urls.specifications[modelId] : urls.specifications;
+  const displays = family === "pro" ? urls.displays[chip.id] : urls.displays;
+  const availability = {
+    status: unavailableAt ? "unavailable" : "available",
+    verifiedOn: VERIFIED_ON,
+    sourceUrl: unavailableAt ?? buyingUrl,
+  };
+  const price = {
+    amountMinor,
+    snapshotDate: priceSnapshotDate,
+    sourceUrl: buyingUrl,
+    taxTreatment: null,
+  };
 
   return {
     id,
@@ -104,17 +137,8 @@ function createRecord({
     region: "GB",
     currency: "GBP",
     verifiedOn: VERIFIED_ON,
-    availability: {
-      status: "available",
-      verifiedOn: VERIFIED_ON,
-      sourceUrl: buyingUrl,
-    },
-    price: {
-      amountMinor,
-      snapshotDate: VERIFIED_ON,
-      sourceUrl: buyingUrl,
-      taxTreatment: null,
-    },
+    availability,
+    price,
     facts: {
       marketedScreenSizeInches,
       displayDiagonalInches,
@@ -127,10 +151,10 @@ function createRecord({
       externalDisplaySupport: {
         maxCountWithBuiltInDisplayActive: externalDisplayCount,
         summary: externalDisplaySummary,
-        sourceUrl: externalDisplaySource,
+        sourceUrl: displays ?? specifications,
       },
     },
-    sources: createSources({ family, buyingUrl, displayFinishId }),
+    sources: createSources({ family, price, availability, specifications, displays, displayFinishId }),
   };
 }
 
@@ -260,6 +284,9 @@ const records = [
   }),
   createRecord({
     id: "macbook-pro-14-m5-10cpu-10gpu-16gb-1tb",
+    // The original buying page now redirects to the range. Its price is historical.
+    priceSnapshotDate: "2026-07-31",
+    unavailableAt: "https://www.apple.com/uk/shop/buy-mac/macbook-pro/14-inch",
     familyId: "macbook-pro",
     modelId: "macbook-pro-14-m5",
     displayName: "MacBook Pro 14-inch",

@@ -32,7 +32,7 @@ const CONFIDENCE_DETAILS = Object.freeze({
   high: Object.freeze({
     label: "High",
     range: "80–100",
-    description: "Detailed answers, a strong leading fit and useful separation support the result.",
+    description: "Northstar considers the detail in your answers, the available options and how well the top match fits your needs and budget.",
   }),
   moderate: Object.freeze({
     label: "Moderate",

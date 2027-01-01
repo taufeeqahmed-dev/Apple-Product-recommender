@@ -82,7 +82,7 @@ test("exact leader preserves snapshot provenance and reflows at 320px with reduc
   await expect(brief.locator(".decision-brief-confidence")).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 844 });
   await brief.locator("summary").click();
-  await expect(brief).toContainText("31 July 2026");
+  await expect(brief).toContainText("12 December 2026");
   const source = brief.getByRole("link").first();
   await expect(source).toHaveAccessibleName(/Apple buying source.*opens in a new tab/);
   const layout = await page.evaluate(() => {

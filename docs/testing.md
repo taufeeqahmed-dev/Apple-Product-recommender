@@ -1,5 +1,112 @@
 # Northstar testing and verification report
 
+## v1.3 R1 catalogue verification
+
+On 12 December 2026 the Apple UK audit checked all ten configurations. Nine exact buying
+pages showed the recorded GBP prices and enabled Add to Bag after declining trade-in and
+AppleCare. The audit stopped before adding any items. These checks establish offers in the
+UK new-product store. Local stock and delivery were outside the check.
+
+| Configuration | Verified UK offer |
+| --- | --- |
+| Neo 13-inch, A18 Pro, 8 GB / 256 GB | [£699](https://www.apple.com/uk/shop/buy-mac/macbook-neo/silver-256gb) |
+| Neo 13-inch, A18 Pro, 8 GB / 512 GB | [£799](https://www.apple.com/uk/shop/buy-mac/macbook-neo/silver-512gb) |
+| Air 13-inch, M5, 8-core GPU, 16 GB / 512 GB | [£1,299](https://www.apple.com/uk/shop/buy-mac/macbook-air/13-inch-silver-m5-chip-10-core-cpu-8-core-gpu-16gb-memory-512gb-storage) |
+| Air 13-inch, M5, 10-core GPU, 16 GB / 512 GB | [£1,399 configured offer](https://www.apple.com/uk/shop/buy-mac/macbook-air/13-inch-silver-m5-chip-10-core-cpu-10-core-gpu-16gb-memory-512gb-storage) |
+| Air 15-inch, M5, 10-core GPU, 16 GB / 512 GB | [£1,499](https://www.apple.com/uk/shop/buy-mac/macbook-air/15-inch-silver-m5-chip-10-core-cpu-10-core-gpu-16gb-memory-512gb-storage) |
+| Pro 14-inch, M5 Pro, 24 GB / 1 TB | [£2,499](https://www.apple.com/uk/shop/buy-mac/macbook-pro/14-inch-silver-standard-display-apple-m5-pro-chip-15-core-cpu-16-core-gpu-24gb-memory-1tb-storage) |
+| Pro 14-inch, M5 Max, 36 GB / 2 TB | [£4,099](https://www.apple.com/uk/shop/buy-mac/macbook-pro/14-inch-silver-standard-display-apple-m5-max-chip-18-core-cpu-32-core-gpu-36gb-memory-2tb-storage) |
+| Pro 16-inch, M5 Pro, 24 GB / 1 TB | [£2,999](https://www.apple.com/uk/shop/buy-mac/macbook-pro/16-inch-silver-standard-display-apple-m5-pro-chip-18-core-cpu-20-core-gpu-24gb-memory-1tb-storage) |
+| Pro 16-inch, M5 Max, 36 GB / 2 TB | [£4,399](https://www.apple.com/uk/shop/buy-mac/macbook-pro/16-inch-silver-standard-display-apple-m5-max-chip-18-core-cpu-32-core-gpu-36gb-memory-2tb-storage) |
+
+The [original 14-inch M5 buying link](https://www.apple.com/uk/shop/buy-mac/macbook-pro/14-inch-silver-standard-display-apple-m5-chip-10-core-cpu-10-core-gpu-16gb-memory-1tb-storage)
+redirected to the range. The [14-inch selector](https://www.apple.com/uk/shop/buy-mac/macbook-pro/14-inch)
+offered M6, M5 Pro and M5 Max. The record `macbook-pro-14-m5-10cpu-10gpu-16gb-1tb` retains
+its historical £1,999 offer and buying-source date of 31 July 2026. The July selection could
+no longer be replayed. The selector supports only the December `unavailable` status. Its
+starting price applies to the range. The configured Air's device-specific VAT wording remained
+unverified. All tax fields retain null.
+
+Family pages support identity. Each continuing buying source shares its date with its price
+and availability. Technical checks used [Neo](https://www.apple.com/uk/macbook-neo/specs/),
+[Air](https://www.apple.com/uk/macbook-air/specs/), [14-inch M5](https://support.apple.com/en-gb/125405),
+[14-inch M5 Pro and Max](https://support.apple.com/en-gb/126318) and
+[16-inch M5 Pro and Max](https://support.apple.com/en-gb/126319). Display counts use
+[Neo](https://support.apple.com/en-gb/126473), Air specifications and the direct
+[M5](https://support.apple.com/en-gb/149463), [M5 Pro](https://support.apple.com/en-gb/149461)
+and [M5 Max](https://support.apple.com/en-gb/149458) articles. The extra selector source
+follows the existing four Pro source positions.
+
+The engine comparison loaded the original catalogue from `949dd8c` in memory. Across 81 valid
+answer sets, surviving products retained their scores, adjustments, classifications, filter
+outcomes and relative order. Eight historical output digests still pass using the original
+catalogue date and availability inputs. Development lost its runner-up and confidence moved
+from 100 to 90. With 1 TB and a strict £2,000 cap the sole match became budget-limited, with
+the £2,499 M5 Pro £499 above the cap. A flexible £2,000 target and £4,500 cap retained four
+stretch options and lost the sole primary result. Confidence moved from 68 to 80.
+The everyday Air shortlist retained its order. Multiple hard blockers still produced no-match.
+
+The two-candidate fixture uses a £3,000 cap for the two M5 Pro sizes. The one-primary fixture
+uses £2,500. The shared budget-edit journey selects heavy multitasking to bring the £2,499
+Pro into the visible shortlist before lowering the cap. The original development answers
+remain covered by saved-session and shared-link tests with pre-R1 canonical bytes and fragment.
+
+The first Node run exposed 46 catalogue-dependent failures. Two boxed-currency assertions
+needed the new pair's screen difference. A later check exposed an accidental restoration of
+the old flexible cap during test editing. The first desktop sample passed six of seven.
+The original moderate multitasking journey put the £2,499 Pro fourth. An initial test edit
+placed the new setup outside the test and prevented discovery. Moving it inside corrected
+the setup. Final local verification passed 192 focused Node tests, 330 total Node tests
+and syntax checks for 53 JavaScript files. The complete headless Edge Playwright run passed
+183 executions with zero retries, 61 each on desktop, tablet and mobile. The three new cases
+per viewport covered local restoration, shared adoption and the stretch-only to budget-limited
+edit. Git diff checks passed. The runner reported its existing colour environment warning.
+
+Actual 200% browser zoom, physical iPhone/Safari, VoiceOver and Narrator remain outstanding.
+
+### Independent review and targeted presentation corrections
+
+The independent review dated 28 December 2026 returned Verdict 2, safe to commit after
+specific minor corrections. It reported zero Critical, High or Medium findings and two Low
+findings. The approved extension covers two strings, their results UI regressions and this
+verification record. The review corroborated the nine UK offers and the unavailable M5,
+with ten retained configurations and 38 sources. The catalogue keeps its 12 December
+verification dates and the original July price evidence.
+
+The reviewer reported 4,259 distinct answer sets, 38,331 surviving-product evaluations,
+all 86 questionnaire options, 124,813 evidence-reference resolutions and 16 additional
+320px journeys. These temporary probes found zero unexplained recommendation differences.
+The review reproduced the original 46 expected failures, confirmed all four comparison
+input-isolation protections and matched the eight historical digests. The permanent
+baseline was 330 Node tests, 53 syntax checks and 183 Playwright executions, 61 per project
+with zero retries. Catalogue validation and the Git diff check passed.
+
+- C1 replaces the claim of useful separation with “Northstar considers the detail in your answers, the available options and how well the top match fits your needs and budget.”
+  The results test checks the rendered High label, points and engine reasons for a single
+  match, a tied pair, close and wider gaps, and a stretch-only group.
+- C2 uses “Some configurations were excluded because they could not be confirmed as available in the verified catalogue.”
+  The results test checks the notice, unchanged answers and existing edit destinations for
+  budget-limited and no-match results with both unavailable and unknown availability.
+
+Both new assertions failed against the original copy and passed after correction. Seven
+before-and-after probes matched on status, group counts, displayed order, fit scores,
+ranking factors, confidence and reasons, recovery destinations and nearest budget context.
+Fourteen additional headless Edge checks covered these scenarios at 320px and 1440px. The
+messages wrapped without clipping or horizontal overflow. The checks recorded no console
+or page errors. These browser probes are separate from the permanent suite.
+
+The catalogue, engine and rules matched their pre-correction SHA-256 fingerprints.
+Application 1.2.0, rules 2.1.0, catalogue schema 1.0.0, questionnaire schema 3, state
+schema 1, URL transport 1 and storage key `northstar.questionnaire-state.v1` are preserved.
+
+Final local verification passed 194 focused Node tests, including 55 results and recovery
+tests, and 332 Node tests overall. The two new results UI tests account for the increase.
+All 53 JavaScript syntax checks and 183 Playwright executions passed, with 61 per viewport
+project and zero retries. Catalogue validation returned zero errors. The Git diff check
+passed after removal of a trailing blank line. The runner emitted its existing colour
+environment warning. Actual 200% browser zoom, physical iPhone/Safari, VoiceOver and
+Narrator remain outstanding.
+
 ## v1.3 questionnaire clarification verification
 
 Local verification on 12 December 2026 used Checkpoint B from the merged and deployed Checkpoint A

@@ -22,7 +22,7 @@ const thresholdKeys = new Map([
 ]);
 
 const catalogueNotices = [
-  ["availability", "Some configurations were excluded because their availability was not verified."],
+  ["availability", "Some configurations were excluded because they could not be confirmed as available in the verified catalogue."],
   ["market", "Some configurations were excluded because they lack verified UK market data."],
   ["incomplete-data", "Some configurations lack the verified data needed for a safe comparison."],
   ["complete-data", "Some configurations did not pass the engine’s complete-data check."],

@@ -20,7 +20,11 @@ requirement.
 
 ## Constraints
 
-- MacBook-only, using 10 approved exact base configurations.
+- MacBook-only, with 10 approved configurations. The 12 December 2026 review found nine
+  offered new by Apple UK. The 13-inch M5 Air with a 10-core GPU, 16 GB memory and 512 GB
+  storage is an [exact configured offer](https://www.apple.com/uk/shop/buy-mac/macbook-air/13-inch-silver-m5-chip-10-core-cpu-10-core-gpu-16gb-memory-512gb-storage)
+  priced at £1,399. Apple lists the 10-core GPU as a [configuration option](https://support.apple.com/en-gb/126320).
+  The catalogue retains its existing `base` classification.
 - Facts must come from official Apple UK product, buying, specification or support pages.
 - Prices are dated snapshots and missing facts cannot be inferred.
 - Battery and port needs cannot affect rank without verified model-specific data.

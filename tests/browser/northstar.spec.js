@@ -189,6 +189,10 @@ test("budget cap choices refresh during a shared results edit before Cancel or S
   const errors = watchForRuntimeErrors(page);
   await openNorthstar(page);
   await completeBaselineJourney(page);
+  // Heavy multitasking brings the available £2,499 Pro into the top three.
+  await editAnswer(page, "Edit multitasking");
+  await choose(page, "radio", "Heavy — demanding apps, development tools or one virtual machine");
+  await choose(page, "button", "Save changes");
   await editAnswer(page, "Edit budget");
   const targets = budgetField(page, "budgetTarget");
   const caps = budgetField(page, "absoluteBudget");
@@ -206,7 +210,7 @@ test("budget cap choices refresh during a shared results edit before Cancel or S
   await expect(page.locator("#results-title")).toBeFocused();
   const bytesBefore = await getSavedQuestionnaireBytes(page);
   const prices = page.locator(".recommendation-card .recommendation-price");
-  await expect(prices.filter({ hasText: "£1,999" })).toHaveCount(1);
+  await expect(prices.filter({ hasText: "£2,499" })).toHaveCount(1);
   const pricesBefore = await prices.allTextContents();
   const editControl = await editAnswer(page, "Edit budget");
   await expectBudgetCapChoices(page, [3000, 4500]);
@@ -237,7 +241,7 @@ test("budget cap choices refresh during a shared results edit before Cancel or S
   await expect(page.locator("#results-title")).toBeFocused();
   await expect(page.locator("#results")).toHaveAttribute("data-state", "ok");
   await expect(page.locator(".decision-brief")).toBeVisible();
-  await expect(prices.filter({ hasText: "£1,999" })).toHaveCount(0);
+  await expect(prices.filter({ hasText: "£2,499" })).toHaveCount(0);
   await expect(prices.filter({ hasText: "£1,499" })).toHaveCount(1);
   expect(JSON.parse(await getSavedQuestionnaireBytes(page)).answers).toMatchObject({
     budgetTarget: "up-to-1000", budgetMode: "stretch", absoluteBudget: "up-to-1500",

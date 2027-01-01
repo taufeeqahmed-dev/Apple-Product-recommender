@@ -87,19 +87,27 @@ test("single candidates and non-ok outcomes have no summary or fabricated compar
 
 test("fact rows retain the fixed field order and supported equalities stay concise and specific", () => {
   const model = build("two");
-  assert.deepEqual(model.differences.map(({ code }) => code), ["price", "memory", "weight"]);
-  assert.deepEqual(model.sharedFacts.map(({ code }) => code), ["storage", "screen"]);
-  assert.match(model.sharedFacts[0].text, /Built-in storage: 1 TB/);
+  assert.deepEqual(model.differences.map(({ code }) => code), ["price", "screen", "weight"]);
+  assert.deepEqual(model.sharedFacts.map(({ code }) => code), ["memory", "storage"]);
+  assert.match(model.sharedFacts[1].text, /Built-in storage: 1 TB/);
   assert.doesNotMatch(JSON.stringify(model), /identical specifications|perfect|better value|faster/);
 });
 
 test("prices retain recorded snapshots and monetary differences use exact minor units", () => {
   const row = priceRow(build("two"));
   assert.equal(row.values[0].value, 249900);
-  assert.equal(row.values[1].value, 199900);
-  assert.equal(row.values[1].monetaryDifference.amountMinor, -50000);
-  assert.match(row.values[1].monetaryDifference.text, /£500.00 less than Option 1/);
-  assert.equal(row.values[0].priceContext.snapshotDate, "2026-07-31");
+  assert.equal(row.values[1].value, 299900);
+  assert.equal(row.values[1].monetaryDifference.amountMinor, 50000);
+  assert.match(row.values[1].monetaryDifference.text, /£500.00 more than Option 1/);
+  assert.equal(row.values[0].priceContext.snapshotDate, "2026-12-12");
+
+  // The two-size fixture now has a positive gap. The creative shortlist
+  // still exercises a cheaper runner-up with the same snapshot date.
+  const output = recommendMacBooks({ catalogue: productCatalogue, answers: insightAnswers("creative") });
+  const creative = buildComparisonSummary({ output, catalogue: productCatalogue, candidates: getComparisonCandidates(output) });
+  const cheaper = priceRow(creative).values[1].monetaryDifference;
+  assert.equal(cheaper.amountMinor, -140000);
+  assert.equal(cheaper.text, "£1,400.00 less than Option 1");
 });
 
 for (const [name, change] of [
@@ -112,7 +120,7 @@ for (const [name, change] of [
     const input = mutable("two");
     change(input.catalogue.products.find(({ id }) => id === input.candidates[1].productId));
     const row = priceRow(buildComparisonSummary(input));
-    assert.equal(row.values[1].value, 199900);
+    assert.equal(row.values[1].value, 299900);
     assert.equal(row.values[1].monetaryDifference, null);
     assert.match(row.notice, /unavailable/);
     assert.ok(row.values[1].sourceIndexes.length > 0);
@@ -311,7 +319,7 @@ test("absent price evidence retains other supported facts without arithmetic on 
   product.sources.forEach((source) => { source.supportsFields = source.supportsFields.filter((field) => field !== "price.amountMinor"); });
   const row = priceRow(buildComparisonSummary(input));
   assert.equal(row.values[0].value, null);
-  assert.equal(row.values[1].value, 199900);
+  assert.equal(row.values[1].value, 299900);
   assert.ok(row.values.every(({ monetaryDifference }) => monetaryDifference === null));
 });
 
@@ -459,9 +467,9 @@ for (const nested of [false, true]) {
     assert.equal(row.values[0].value, null);
     assert.equal(row.values[0].priceContext, null);
     assert.deepEqual(row.values[0].sourceIndexes, []);
-    assert.equal(row.values[1].value, 199900);
+    assert.equal(row.values[1].value, 299900);
     assert.ok(row.values.every(({ monetaryDifference }) => monetaryDifference === null));
-    assert.ok(model.differences.some(({ code }) => code === "memory"));
+    assert.ok(model.differences.some(({ code }) => code === "screen"));
     assert.equal(objectReferences(model).has(currency), false);
     const snapshot = structuredClone(model);
     if (nested) {
@@ -512,9 +520,9 @@ test("primitive GBP preserves exact recorded price presentation and immutable de
   assert.deepEqual(model, isolatedBuild(input));
   const row = priceRow(model);
   assert.deepEqual(row.values.map(({ priceContext }) => priceContext.currency), ["GBP", "GBP"]);
-  assert.deepEqual(row.values.map(({ text }) => text), ["£2,499.00", "£1,999.00"]);
-  assert.equal(row.values[1].monetaryDifference.amountMinor, -50000);
-  assert.equal(row.values[1].monetaryDifference.text, "£500.00 less than Option 1");
+  assert.deepEqual(row.values.map(({ text }) => text), ["£2,499.00", "£2,999.00"]);
+  assert.equal(row.values[1].monetaryDifference.amountMinor, 50000);
+  assert.equal(row.values[1].monetaryDifference.text, "£500.00 more than Option 1");
 });
 
 test("matching caller-owned product ID objects cannot bypass primitive identity validation", () => {
@@ -538,7 +546,7 @@ test("matching caller-owned product ID objects cannot bypass primitive identity 
 
 test("boxed market, dates, amounts and optional facts cannot become presentation values", () => {
   for (const [path, value] of [["region", new String("GB")],
-    ["price.snapshotDate", new String("2026-07-31")], ["price.sourceUrl", new String("https://www.apple.com/uk/")],
+    ["price.snapshotDate", new String("2026-12-12")], ["price.sourceUrl", new String("https://www.apple.com/uk/")],
     ["price.amountMinor", new Number(249900)], ["facts.unifiedMemoryGb", new Number(24)],
     ["facts.storageGb", new Number(1000)], ["facts.marketedScreenSizeInches", new Number(14)],
     ["facts.weightKg", new Number(1.6)]]) {

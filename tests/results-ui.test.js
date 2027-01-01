@@ -250,6 +250,55 @@ function renderedOutcome(answers, { recoveryChange = (value) => value, onEditAns
   }
 }
 
+test("C1 explains High confidence across single, tied, close, wide and stretch-only results", () => {
+  const stretch = insightAnswers("development");
+  stretch.budget = { target: "up-to-2000", mode: "flexible", absoluteMaximum: "up-to-4500" };
+  for (const [answers, points, lead] of [
+    [insightAnswers("development"), 90, null],
+    [everydayPortableAnswers, 84, 0],
+    [insightAnswers("close-ranking"), 88, 3.53],
+    [insightAnswers("cybersecurity"), 100, 9.42],
+    [stretch, 80, 3.31],
+  ]) {
+    const { output, tree } = renderedOutcome(answers);
+    const panel = tree.find(node => hasClass(node, "confidence-panel"));
+    assert.equal(output.confidence.topLead, lead);
+    assert.equal(panel.querySelector("h3").textContent, "Recommendation confidence: High");
+    assert.equal(descendants(panel).find(node => hasClass(node, "confidence-score")).textContent,
+      `${points} out of 100 confidence points.`);
+    assert.deepEqual(descendants(panel).filter(node => node.tagName === "li").map(node => node.textContent),
+      output.confidence.reasons.map(reason => reason.message));
+    assert.ok(panel.children.some(node => node.textContent ===
+      "Northstar considers the detail in your answers, the available options and how well the top match fits your needs and budget."), panel.textContent);
+  }
+});
+
+test("C2 reports unavailable and unknown catalogue entries without adding an edit action", () => {
+  const strict = insightAnswers("development");
+  strict.budget.target = "up-to-2000";
+  const unknown = structuredClone(productCatalogue);
+  unknown.products.find(product => product.availability.status === "unavailable").availability.status = "unknown";
+  for (const catalogue of [productCatalogue, unknown]) {
+    for (const [answers, status, destinations] of [
+      [strict, "budget-limited", ["budget"]],
+      [recoveryAnswers("multiple"), "no-match",
+        ["budget", "minimumStorage", "essentialRequirements", "maximumWeight", "devicePreferences", "externalDisplayCount"]],
+    ]) {
+      const before = structuredClone(answers);
+      const { output, tree } = renderedOutcome(answers, {}, catalogue);
+      assert.equal(output.status, status);
+      assert.deepEqual(answers, before);
+      assert.ok(!tree.some(node => hasClass(node, "confidence-panel")));
+      const panel = tree.find(node => hasClass(node, "recommendation-recovery"));
+      const items = descendants(panel);
+      assert.deepEqual(items.filter(node => node.tagName === "button").map(node => node.dataset.editQuestionId),
+        destinations);
+      assert.deepEqual(items.filter(node => hasClass(node, "recovery-notice")).map(node => node.textContent),
+        ["Some configurations were excluded because they could not be confirmed as available in the verified catalogue."]);
+    }
+  }
+});
+
 test("supported terminal results render recovery before answer review with semantic headings and no duplicate blocker list", () => {
   for (const scenario of ["budget", "multiple"]) {
     const { tree, surfaces } = renderedOutcome(recoveryAnswers(scenario));
@@ -464,7 +513,7 @@ test("comparison sources use native closed details, descriptive links and record
     assert.match(link.href, /^https:\/\/(www\.apple\.com|support\.apple\.com)\//);
     assert.match(link.attributes["aria-label"], /opens in a new tab/);
   }
-  assert.match(content[0].textContent, /Recorded verification: 31 July 2026/);
+  assert.match(content[0].textContent, /Recorded verification: 12 December 2026/);
   assert.match(content[0].textContent, /recorded catalogue snapshots, not live checks/);
 });
 
@@ -516,7 +565,7 @@ test("unsafe currency or identity evidence preserves the original complete compa
       assert.ok(hasClass(content[0], "comparison-summary"));
       const price = descendants(content[0]).find((node) => node.dataset.factCode === "price");
       assert.match(price.textContent, /Option 1: Not available with supporting catalogue evidence/);
-      assert.match(price.textContent, /Option 2: £1,999\.00/);
+      assert.match(price.textContent, /Option 2: £2,999\.00/);
       assert.doesNotMatch(price.textContent, /£2,499|£500|more than|less than/);
     } else assert.equal(content.length, 1);
   }

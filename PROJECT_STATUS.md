@@ -23,7 +23,7 @@ Verified Apple facts remain separate from Northstar's internal suitability judge
 - The `v1.2.0` tag and GitHub Release `Northstar v1.2.0` are published (21 September 2026),
   with the tag pointing to released commit `63ff711`.
 - Release-finalisation documentation is reviewed, committed, pushed and merged through PR #5.
-- v1.3 planning and development may begin only through explicitly approved scope.
+- PRs #7–#13 completed the planned v1.3 functional scope. The feature set is frozen for release readiness.
 
 ## Independent version metadata
 
@@ -34,7 +34,37 @@ Verified Apple facts remain separate from Northstar's internal suitability judge
 | Questionnaire-state schema | `1` |
 | URL transport | `1` |
 | Recommendation rules | `2.1.0` |
-| Verified catalogue | Unchanged 31 July 2026 snapshot |
+| Verified catalogue | 12 December 2026 review, nine available and one retained historical configuration |
+
+## v1.3 release readiness · R1 catalogue correction
+
+The functional freeze covers Recommendation Insights, Decision Brief, completed-state edit
+cancellation, Blocked-result Recovery, Comparison Summary, the budget-cap correction and
+Questionnaire Clarification. PR #13 completed this work on 12 December 2026.
+
+The Apple UK review confirmed nine exact offers at their recorded prices. The 14-inch M5
+MacBook Pro with 16 GB memory and 1 TB storage is unavailable through Apple's UK new-product
+store. Its stable ID, model specifications and 31 July 2026 price snapshot remain in the catalogue.
+The engine excludes it from recommendations and budget alternatives. The current selector
+supports availability alone. Model-specific Apple Support pages now back Pro specifications
+and display counts. See [R1 evidence and verification](docs/testing.md#v13-r1-catalogue-verification).
+
+Local verification passed 330 Node tests, 53 JavaScript syntax checks and 183 Playwright
+executions across three viewport projects. The 81 historical comparisons preserved surviving
+scores and filter outcomes. Pre-R1 saved and shared development answers now yield one
+recommendation with a Decision Brief and preserve their canonical bytes and URL fragment.
+
+The 28 December 2026 independent review returned Verdict 2 with two Low findings and
+zero Critical, High or Medium findings. The approved scope extension corrected the High
+confidence explanation for single, tied and closely ranked results and clarified the
+availability notice for unavailable and unknown entries. Both regressions failed on the
+original wording and passed after correction. The catalogue and recommendation logic
+retain their reviewed fingerprints. [R1 review and verification](docs/testing.md#independent-review-and-targeted-presentation-corrections)
+
+The corrected suite passed 332 Node tests, 53 JavaScript syntax checks and 183 Playwright
+executions. The two new tests cover the revised messages. The 14 additional browser checks
+were separate from the suite. Manual zoom, physical iPhone/Safari, VoiceOver and Narrator
+checks remain outstanding.
 
 ## v1.3 Decision Clarity: first implementation phase
 
@@ -412,6 +442,6 @@ candidate; this report does not claim a production Lighthouse result for v1.1.
 
 v1.2.0 release-finalisation is complete, and `main` is the stable production baseline. Remaining
 manual device, assistive-technology, browser and production Lighthouse checks stay explicitly open in
-`docs/release-v1.2.md`; publishing the release does not establish those results. v1.3 planning and
-development may begin through explicitly approved scope. Preserve the existing v1.2.0 tag and GitHub
+`docs/release-v1.2.md`; publishing the release does not establish those results. v1.3 is in release
+readiness. Preserve the existing v1.2.0 tag and GitHub
 Release when making later changes on `main`.

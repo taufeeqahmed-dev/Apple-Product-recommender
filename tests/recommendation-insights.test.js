@@ -62,7 +62,7 @@ test("repeated projections ignore object insertion order and catalogue record or
 
 test("output is deeply frozen, detached, and does not freeze or mutate caller-owned inputs", () => {
   const catalogue = structuredClone(productCatalogue);
-  const output = structuredClone(build(insightAnswers("development")).output);
+  const output = structuredClone(build(insightAnswers("creative")).output);
   const before = structuredClone({ output, catalogue });
   const model = buildRecommendationInsights({ output, catalogue });
   const snapshot = structuredClone(model);
@@ -193,12 +193,12 @@ test("verified facts contain catalogue references with exact or parent-field pro
 
 test("missing or lookalike provenance omits contextual facts without inventing support or a new ranking cause", () => {
   const catalogue = structuredClone(productCatalogue);
-  const baseline = build(insightAnswers("development"));
+  const baseline = build(insightAnswers("creative"));
   const product = catalogue.products.find(({ id }) => id === baseline.model.leadingMatch.productId);
   for (const source of product.sources) {
     source.supportsFields = source.supportsFields.map((path) => path === "facts.weightKg" ? "facts.weight" : path);
   }
-  const { model } = build(insightAnswers("development"), catalogue);
+  const { model } = build(insightAnswers("creative"), catalogue);
   assert.equal(facts(model).some(({ productId, path }) => productId === product.id && path === "facts.weightKg"), false);
   assert.equal(model.runnerUpComparison.factPairs.some(({ path }) => path === "facts.weightKg"), false);
   assert.deepEqual(model.runnerUpComparison.decidingFactor, baseline.model.runnerUpComparison.decidingFactor);

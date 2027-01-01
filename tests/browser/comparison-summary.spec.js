@@ -336,3 +336,60 @@ test("long configuration and source labels wrap in a single-column summary at 32
   boxes.forEach(({ client, scroll }) => expect(scroll).toBeLessThanOrEqual(client));
   await expectNoRuntimeErrors(errors);
 });
+
+// Canonical development session and share fragment captured at 949dd8c, when
+// the base M5 was the runner-up. Both must recalculate against today's catalogue.
+const savedDevelopment = '{"stateSchemaVersion":1,"questionnaireSchemaVersion":3,"status":"complete","currentQuestionId":"essentialRequirements","answers":{"budgetTarget":"up-to-2500","budgetMode":"strict","primaryUses":["software-development"],"activities":["local-databases","docker-containers"],"multitasking":"heavy","portabilityPerformance":"lean-performance","screenSize":"14-inch","minimumStorage":"1tb","essentialRequirements":["none"]}}';
+const sharedDevelopment = "northstar=v1.eyJzdGF0ZVNjaGVtYVZlcnNpb24iOjEsInF1ZXN0aW9ubmFpcmVTY2hlbWFWZXJzaW9uIjozLCJzdGF0dXMiOiJjb21wbGV0ZSIsImN1cnJlbnRRdWVzdGlvbklkIjoiZXNzZW50aWFsUmVxdWlyZW1lbnRzIiwiYW5zd2VycyI6eyJidWRnZXRUYXJnZXQiOiJ1cC10by0yNTAwIiwiYnVkZ2V0TW9kZSI6InN0cmljdCIsInByaW1hcnlVc2VzIjpbInNvZnR3YXJlLWRldmVsb3BtZW50Il0sImFjdGl2aXRpZXMiOlsibG9jYWwtZGF0YWJhc2VzIiwiZG9ja2VyLWNvbnRhaW5lcnMiXSwibXVsdGl0YXNraW5nIjoiaGVhdnkiLCJwb3J0YWJpbGl0eVBlcmZvcm1hbmNlIjoibGVhbi1wZXJmb3JtYW5jZSIsInNjcmVlblNpemUiOiIxNC1pbmNoIiwibWluaW11bVN0b3JhZ2UiOiIxdGIiLCJlc3NlbnRpYWxSZXF1aXJlbWVudHMiOlsibm9uZSJdfX0";
+
+for (const session of ["saved", "shared"]) {
+  test(`pre-R1 ${session} development answers now yield one M5 Pro and no comparison`, async ({ page }) => {
+    const errors = watchForRuntimeErrors(page);
+    const url = "http://127.0.0.1:4173/#" + sharedDevelopment;
+    if (session === "saved") {
+      await page.addInitScript(({ key, value }) => localStorage.setItem(key, value),
+        { key: QUESTIONNAIRE_STORAGE_KEY, value: savedDevelopment });
+      await openNorthstar(page);
+      await page.getByRole("region", { name: "Continue where you left off?", exact: true })
+        .getByRole("button", { name: "Continue", exact: true }).click();
+    } else {
+      await page.goto(url);
+      await choose(page, "button", "Continue with shared answers");
+      expect(page.url()).toBe(url);
+    }
+    await expect(page.locator(".recommendation-card")).toHaveCount(1);
+    await expect(page.locator(".recommendation-card")).toContainText("£2,499");
+    await expect(page.locator(".decision-brief")).toBeVisible();
+    await expect(page.locator(".decision-brief-runner")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Compare top/ })).toHaveCount(0);
+    const saved = await page.evaluate(key => localStorage.getItem(key), QUESTIONNAIRE_STORAGE_KEY);
+    expect(saved).toBe(savedDevelopment);
+    expect(createQuestionnaireShareUrl(JSON.parse(saved), page.url())).toBe(url);
+    await expectNoRuntimeErrors(errors);
+  });
+}
+
+test("a £2,000 target and 1 TB minimum show only stretch options or budget recovery", async ({ page }) => {
+  const errors = watchForRuntimeErrors(page);
+  const state = JSON.parse(savedDevelopment);
+  state.answers.budgetTarget = "up-to-2000";
+  state.answers.budgetMode = "flexible";
+  state.answers.absoluteBudget = "up-to-4500";
+  await page.goto(createQuestionnaireShareUrl(state, "http://127.0.0.1:4173/"));
+  await choose(page, "button", "Continue with shared answers");
+  await expect(page.locator(".primary-results")).toHaveCount(0);
+  await expect(page.locator(".stretch-results .recommendation-card")).toHaveCount(3);
+  await expect(page.locator(".decision-brief")).toBeVisible();
+  const opener = await openComparison(page);
+  await expect(summaryFor(page)).not.toContainText("£1,999");
+  await closeComparison(page, opener);
+  await editAnswer(page, "Edit budget");
+  await choose(page, "radio", "No — do not go over my budget");
+  await choose(page, "button", "Save changes");
+  await expect(page.locator("#results")).toHaveAttribute("data-state", "budget-limited");
+  await expect(page.locator(".budget-alternative-list li").first()).toContainText("£499");
+  await expect(page.locator(".budget-alternative-list")).not.toContainText("£1,999");
+  await expect(page.locator(".recommendation-card, .decision-brief")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Review budget", exact: true })).toBeVisible();
+  await expectNoRuntimeErrors(errors);
+});
